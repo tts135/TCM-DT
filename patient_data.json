@@ -1,0 +1,45 @@
+[
+  {
+    "diagnosis_id": "001",
+    "diagnosis_time": "2025-12-01 22:49:33",
+    "patient_name": "22",
+    "gender": "男",
+    "age": "",
+    "address": "企鹅额打完",
+    "main_symptoms": [
+      "口渴",
+      "口苦",
+      "月经过多",
+      "月经后期",
+      "鼻衄"
+    ],
+    "other_symptoms": "撒打算",
+    "diagnosis": "谁爱读阿水",
+    "evidence": "111",
+    "doctor": "谁爱读",
+    "selected_categories": [
+      "头面五官体征"
+    ]
+  },
+  {
+    "diagnosis_id": "002",
+    "diagnosis_time": "2025-12-01 23:13:02",
+    "patient_name": "",
+    "gender": "男",
+    "age": "",
+    "address": "",
+    "main_symptoms": [
+      "颈胀",
+      "胸闷",
+      "腹痛",
+      "脘胀"
+    ],
+    "other_symptoms": "",
+    "diagnosis": "",
+    "evidence": "",
+    "doctor": "",
+    "selected_categories": [
+      "颈胸腹形体体征"
+    ]
+  }
+]
