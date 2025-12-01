@@ -1,45 +1,111 @@
 [
   {
     "diagnosis_id": "001",
-    "diagnosis_time": "2025-12-01 22:49:33",
-    "patient_name": "22",
+    "diagnosis_time": "2025-12-02 00:51:51",
+    "patient_name": "123",
     "gender": "男",
-    "age": "",
-    "address": "企鹅额打完",
+    "age": "23",
+    "address": "额阿斯顿撒",
     "main_symptoms": [
-      "口渴",
-      "口苦",
-      "月经过多",
-      "月经后期",
-      "鼻衄"
+      "新近感受风寒",
+      "感受暑热火邪",
+      "环境潮湿",
+      "外伤所致",
+      "滑精",
+      "遗精",
+      "月经量多",
+      "带下多而稀"
     ],
-    "other_symptoms": "撒打算",
-    "diagnosis": "谁爱读阿水",
-    "evidence": "111",
-    "doctor": "谁爱读",
+    "other_symptoms": "撒大声地撒大声地",
+    "diagnosis": "要死了",
+    "evidence": "真的要死",
+    "doctor": "13王",
     "selected_categories": [
-      "头面五官体征"
+      "经带精液相关症状"
     ]
   },
   {
     "diagnosis_id": "002",
-    "diagnosis_time": "2025-12-01 23:13:02",
-    "patient_name": "",
+    "diagnosis_time": "2025-12-02 00:58:31",
+    "patient_name": "213",
+    "gender": "男",
+    "age": "22",
+    "address": "21312",
+    "main_symptoms": [
+      "新起微发热",
+      "新起恶寒重",
+      "新起腹泻",
+      "五更腹泻"
+    ],
+    "other_symptoms": "123",
+    "diagnosis": "3123",
+    "evidence": "12312",
+    "doctor": "213",
+    "selected_categories": [
+      "大便相关症状"
+    ]
+  },
+  {
+    "diagnosis_id": "003",
+    "diagnosis_time": "2025-12-02 01:06:09",
+    "patient_name": "666稍等啊",
+    "gender": "男",
+    "age": "",
+    "address": "++",
+    "main_symptoms": [
+      "遗尿",
+      "排尿涩痛"
+    ],
+    "other_symptoms": "553",
+    "diagnosis": "",
+    "evidence": "膀胱",
+    "doctor": "",
+    "selected_categories": [
+      "小便相关症状"
+    ]
+  },
+  {
+    "diagnosis_id": "004",
+    "diagnosis_time": "2025-12-02 22:20:36",
+    "patient_name": "稍等啊",
     "gender": "男",
     "age": "",
     "address": "",
     "main_symptoms": [
-      "颈胀",
-      "胸闷",
-      "腹痛",
-      "脘胀"
+      "咳血",
+      "尿血",
+      "新起微发热",
+      "自汗",
+      "刺痛"
     ],
     "other_symptoms": "",
     "diagnosis": "",
-    "evidence": "",
+    "evidence": "动血",
     "doctor": "",
     "selected_categories": [
-      "颈胸腹形体体征"
+      "出血相关症状",
+      "寒热相关症状",
+      "汗出相关症状",
+      "疼痛性质相关"
+    ]
+  },
+  {
+    "diagnosis_id": "005",
+    "diagnosis_time": "2025-12-02 22:53:40",
+    "patient_name": "你好",
+    "gender": "男",
+    "age": "",
+    "address": "",
+    "main_symptoms": [
+      "自汗",
+      "盗汗"
+    ],
+    "other_symptoms": "",
+    "diagnosis": "",
+    "evidence": "不固",
+    "doctor": "",
+    "selected_categories": [
+      "汗出相关症状"
     ]
   }
 ]
