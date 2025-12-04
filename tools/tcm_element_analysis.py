@@ -1,12 +1,15 @@
 import json
 import re
+import os
 
 class TCMElementAnalyzer:
     """
     中医证素分析器，用于根据患者症状计算各证素的总权值
     """
-    def __init__(self, json_file='SD_Diagram.json'):
-        self.json_file = json_file
+    def __init__(self, json_file='data/SD_Diagram.json'):
+        # Get the absolute path to the data file
+        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.json_file = os.path.join(base_dir, json_file)
         self.data = self.load_data()
         self.symptom_map = self.build_symptom_map()
         self.element_definitions = self.build_element_definitions()

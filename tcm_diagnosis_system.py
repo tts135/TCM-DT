@@ -1,10 +1,14 @@
+import sys
+import os
+# Add current directory to Python path
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
 import tkinter as tk
 from tkinter import ttk, scrolledtext, messagebox
 import datetime
-import os
 import json
 # 导入证素分析模块
-from tcm_element_analysis import get_analyzer
+from tools.tcm_element_analysis import get_analyzer
 
 class TCMDiagnosisSystem:
     def __init__(self, root):
@@ -12,6 +16,13 @@ class TCMDiagnosisSystem:
         self.root.title("中医（辅助）诊疗系统")
         self.root.geometry("1500x700")  # 增加宽度以容纳患者列表
         self.root.resizable(True, True)
+        
+        # 设置窗口图标，避免libpng警告
+        try:
+            # 尝试设置一个简单的图标，如果失败则忽略
+            self.root.iconbitmap(default='')
+        except:
+            pass
         
         # 设置中文字体支持
         self.setup_fonts()
@@ -32,8 +43,11 @@ class TCMDiagnosisSystem:
             'selected_categories': []  # 存储已选择的症状分类
         }
         
-        # 从配置文件加载症状数据
+        # 加载症状数据
         self.symptom_data = self.load_symptom_config()
+        
+        # 初始化证素分析器
+        self.element_analyzer = get_analyzer()
         
         # 初始化证素分析器
         self.element_analyzer = get_analyzer()
@@ -51,7 +65,7 @@ class TCMDiagnosisSystem:
         
     def generate_diagnosis_id(self):
         # 生成序列号格式的诊断编号（001, 002, 003...）
-        patient_data_file = os.path.join(os.path.dirname(__file__), 'patient_data.json')
+        patient_data_file = os.path.join(os.path.dirname(__file__), 'data', 'patient_data.json')
         
         # 读取现有数据
         patient_data = []
@@ -99,6 +113,9 @@ class TCMDiagnosisSystem:
         data_menu = tk.Menu(menubar, tearoff=0)
         data_menu.add_command(label="基本资料", command=self.show_basic_info)
         menubar.add_cascade(label="基本资料(T)", menu=data_menu)
+        
+        # 证素辨证计算表格菜单 - 作为主菜单项
+        menubar.add_command(label="证素辨证计算表格", command=self.show_syndrome_analysis_table)
         
         # 退出菜单
         exit_menu = tk.Menu(menubar, tearoff=0)
@@ -260,7 +277,7 @@ class TCMDiagnosisSystem:
     
     def load_symptom_config(self):
         # 直接从SD_Diagram.json加载症状数据，不再使用symptom_config.json
-        diagram_path = os.path.join(os.path.dirname(__file__), 'SD_Diagram.json')
+        diagram_path = os.path.join(os.path.dirname(__file__), 'data', 'SD_Diagram.json')
         try:
             with open(diagram_path, 'r', encoding='utf-8') as f:
                 diagram_data = json.load(f)
@@ -520,7 +537,7 @@ class TCMDiagnosisSystem:
         
         try:
             # 从SD_Diagram.json加载数据
-            diagram_path = os.path.join(os.path.dirname(__file__), 'SD_Diagram.json')
+            diagram_path = os.path.join(os.path.dirname(__file__), 'data', 'SD_Diagram.json')
             with open(diagram_path, 'r', encoding='utf-8') as f:
                 diagram_data = json.load(f)
             
@@ -751,7 +768,7 @@ class TCMDiagnosisSystem:
         # 加载患者列表到左侧列表框
         self.patients_listbox.delete(0, tk.END)
         
-        patient_data_file = os.path.join(os.path.dirname(__file__), 'patient_data.json')
+        patient_data_file = os.path.join(os.path.dirname(__file__), 'data', 'patient_data.json')
         if os.path.exists(patient_data_file):
             try:
                 with open(patient_data_file, 'r', encoding='utf-8') as f:
@@ -844,7 +861,7 @@ class TCMDiagnosisSystem:
         })
         
         # 保存到患者数据JSON文件
-        patient_data_file = os.path.join(os.path.dirname(__file__), 'patient_data.json')
+        patient_data_file = os.path.join(os.path.dirname(__file__), 'data', 'patient_data.json')
         
         # 读取现有数据
         patient_data = []
@@ -943,6 +960,236 @@ class TCMDiagnosisSystem:
     def print_diagnosis(self):
         # 打印诊断记录
         messagebox.showinfo("提示", "此功能待实现")
+    
+    def create_tooltip(self, widget, text):
+        """为控件创建工具提示"""
+        def on_enter(event):
+            tooltip = tk.Toplevel()
+            tooltip.wm_overrideredirect(True)
+            tooltip.wm_geometry(f"+{event.x_root+10}+{event.y_root+10}")
+            label = tk.Label(tooltip, text=text, background="lightyellow", 
+                            relief=tk.SOLID, borderwidth=1, font=("Arial", 9))
+            label.pack()
+            widget.tooltip = tooltip
+
+        def on_leave(event):
+            if hasattr(widget, 'tooltip'):
+                widget.tooltip.destroy()
+                del widget.tooltip
+
+        widget.bind("<Enter>", on_enter)
+        widget.bind("<Leave>", on_leave)
+    
+    def show_syndrome_analysis_table(self):
+        # 显示证素辨证计算表格
+        # 创建新窗口
+        analysis_window = tk.Toplevel(self.root)
+        analysis_window.title("证素辨证计算表格")
+        analysis_window.geometry("1600x900")  # 增大窗口宽度以容纳更多内容
+        analysis_window.minsize(1200, 700)  # 设置最小窗口大小
+        analysis_window.resizable(True, True)
+        
+        # 创建主框架
+        main_frame = ttk.Frame(analysis_window)
+        main_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        
+        # 标题
+        title_label = ttk.Label(main_frame, text="证素辨证计算表格", font=(self.font_family[0], 16, 'bold'))
+        title_label.pack(pady=10)
+        
+        # 创建表格框架 - 使用Canvas实现横向和纵向滚动
+        table_frame = ttk.Frame(main_frame)
+        table_frame.pack(fill=tk.BOTH, expand=True)
+        
+        # 创建Canvas和滚动条
+        canvas = tk.Canvas(table_frame)
+        v_scrollbar = ttk.Scrollbar(table_frame, orient="vertical", command=canvas.yview)
+        h_scrollbar = ttk.Scrollbar(table_frame, orient="horizontal", command=canvas.xview)
+        
+        canvas.configure(yscrollcommand=v_scrollbar.set, xscrollcommand=h_scrollbar.set)
+        
+        # 创建可滚动的框架
+        scrollable_frame = ttk.Frame(canvas)
+        scrollable_frame.bind(
+            "<Configure>",
+            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+        )
+        
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
+        
+        # 布局Canvas和滚动条
+        canvas.pack(side="left", fill="both", expand=True)
+        v_scrollbar.pack(side="right", fill="y")
+        h_scrollbar.pack(side="bottom", fill="x")
+        
+        # 创建表格
+        table = ttk.Frame(scrollable_frame)
+        table.pack(fill=tk.BOTH, expand=True)
+        
+        # 表格标题
+        headers = ["症状", "证素1", "证素2", "证素3", "证素4", "证素5", "证素6", "证素7", "证素8", "证素9", "证素10"]
+        
+        # 配置表格列宽
+        table.columnconfigure(0, weight=0, minsize=80)  # 症状列固定宽度
+        for i in range(1, len(headers)):
+            table.columnconfigure(i, weight=1, minsize=100)  # 证素列可扩展
+        
+        # 添加表头
+        for col, header in enumerate(headers):
+            header_cell = ttk.Label(table, text=header, font=(self.font_family[0], 10, 'bold'), relief=tk.RIDGE, padding=5)
+            header_cell.grid(row=0, column=col, sticky="nsew")
+        
+        # 获取当前患者症状
+        current_symptoms = []
+        if self.current_diagnosis['main_symptoms']:
+            current_symptoms.extend(self.current_diagnosis['main_symptoms'])
+        
+        if self.current_diagnosis['other_symptoms']:
+            other_symptoms = self.current_diagnosis['other_symptoms'].split(',')
+            current_symptoms.extend([s.strip() for s in other_symptoms if s.strip()])
+        
+        # 如果没有症状，显示模拟数据（使用症状代码）
+        if not current_symptoms:
+            current_symptoms = ["0640", "0631", "0919", "1013", "1821", "0116", "0211", "0326", "0419", "0512"]
+        
+        # 使用证素分析器分析症状
+        try:
+            analysis_result = self.element_analyzer.analyze_patient_symptoms(current_symptoms)
+            element_scores = analysis_result.get('element_scores', {})
+            
+            # 获取前10个证素
+            top_elements = sorted(element_scores.items(), key=lambda x: x[1].get('total_weight', 0), reverse=True)[:10]
+            
+            # 更新表头中的证素名称
+            for i, (code, data) in enumerate(top_elements):
+                element_name = data.get('name', code)
+                if i < len(headers) - 1:  # 减去"症状"列
+                    header_cell = ttk.Label(table, text=element_name, font=(self.font_family[0], 10, 'bold'), relief=tk.RIDGE, padding=5)
+                    header_cell.grid(row=0, column=i+1, sticky="nsew")
+        except Exception as e:
+            print(f"分析症状失败: {str(e)}")
+            top_elements = []
+        
+        # 添加症状行
+        row_index = 1
+        element_totals = {}  # 存储每个证素的总权值
+        
+        for symptom in current_symptoms[:20]:  # 限制显示前20个症状
+            # 获取症状名称（如果是代码，则从symptom_map中获取名称）
+            symptom_name = symptom
+            symptom_full_name = symptom  # 用于工具提示的完整名称
+            try:
+                if hasattr(self.element_analyzer, 'symptom_map') and symptom in self.element_analyzer.symptom_map:
+                    symptom_data = self.element_analyzer.symptom_map[symptom]
+                    # 只显示症状代码，避免名称过长
+                    symptom_name = f"{symptom}"
+                    symptom_full_name = f"{symptom} - {symptom_data['name']}"
+            except:
+                # 如果获取失败，使用原始值
+                pass
+            
+            # 添加症状名称，设置固定宽度，并添加工具提示
+            symptom_cell = ttk.Label(table, text=symptom_name, relief=tk.RIDGE, padding=5, width=10)
+            symptom_cell.grid(row=row_index, column=0, sticky="nsew")
+            
+            # 添加工具提示
+            self.create_tooltip(symptom_cell, symptom_full_name)
+            
+            # 添加每个证素的权值
+            for col_index in range(1, len(headers)):
+                if col_index-1 < len(top_elements):
+                    element_code, element_data = top_elements[col_index-1]
+                    # 检查症状是否对当前证素有贡献
+                    symptom_contributions = element_data.get('symptoms', [])
+                    contribution = 0
+                    
+                    # 在症状贡献列表中查找当前症状
+                    for item in symptom_contributions:
+                        if isinstance(item, dict) and item.get('name') == symptom:
+                            contribution = item.get('weight', 0)
+                            break
+                        elif isinstance(item, dict) and item.get('code') == symptom:
+                            contribution = item.get('weight', 0)
+                            break
+                    
+                    # 根据贡献值设置单元格样式
+                    if contribution > 0:
+                        cell = ttk.Label(table, text=str(contribution), relief=tk.RIDGE, padding=5, background="#ffcccc")  # 浅红色背景
+                        # 累加证素总权值
+                        if element_code not in element_totals:
+                            element_totals[element_code] = 0
+                        element_totals[element_code] += contribution
+                    else:
+                        cell = ttk.Label(table, text="0", relief=tk.RIDGE, padding=5)
+                    
+                    cell.grid(row=row_index, column=col_index, sticky="nsew")
+                else:
+                    # 如果没有足够的证素，添加空单元格
+                    cell = ttk.Label(table, text="", relief=tk.RIDGE, padding=5)
+                    cell.grid(row=row_index, column=col_index, sticky="nsew")
+            
+            row_index += 1
+        
+        # 添加总计行
+        total_label = ttk.Label(table, text="总计", font=(self.font_family[0], 10, 'bold'), relief=tk.RIDGE, padding=5)
+        total_label.grid(row=row_index, column=0, sticky="nsew")
+        
+        for col_index in range(1, len(headers)):
+            if col_index-1 < len(top_elements):
+                element_code, _ = top_elements[col_index-1]
+                total = element_totals.get(element_code, 0)
+                total_cell = ttk.Label(table, text=str(total), font=(self.font_family[0], 10, 'bold'), relief=tk.RIDGE, padding=5)
+                total_cell.grid(row=row_index, column=col_index, sticky="nsew")
+            else:
+                cell = ttk.Label(table, text="", relief=tk.RIDGE, padding=5)
+                cell.grid(row=row_index, column=col_index, sticky="nsew")
+        
+        # 添加判别行
+        row_index += 1
+        judgment_label = ttk.Label(table, text="判别", font=(self.font_family[0], 10, 'bold'), relief=tk.RIDGE, padding=5)
+        judgment_label.grid(row=row_index, column=0, sticky="nsew")
+        
+        for col_index in range(1, len(headers)):
+            if col_index-1 < len(top_elements):
+                element_code, _ = top_elements[col_index-1]
+                total = element_totals.get(element_code, 0)
+                
+                # 根据总权值判断证素等级
+                if total < 14:
+                    judgment = "不成立"
+                elif 14 <= total < 20:
+                    judgment = "Ⅰ级较轻"
+                elif 20 <= total < 30:
+                    judgment = "Ⅱ级明显"
+                else:  # total >= 30
+                    judgment = "Ⅲ级严重"
+                
+                judgment_cell = ttk.Label(table, text=judgment, font=(self.font_family[0], 10, 'bold'), relief=tk.RIDGE, padding=5)
+                judgment_cell.grid(row=row_index, column=col_index, sticky="nsew")
+            else:
+                cell = ttk.Label(table, text="", relief=tk.RIDGE, padding=5)
+                cell.grid(row=row_index, column=col_index, sticky="nsew")
+        
+        # 添加说明
+        explanation_frame = ttk.Frame(main_frame)
+        explanation_frame.pack(fill=tk.X, pady=10)
+        
+        explanation_text = """诊断标准说明：
+        证素积分 < 14：不成立
+        证素积分 14-20：Ⅰ级较轻
+        证素积分 20-30：Ⅱ级明显
+        证素积分 ≥ 30：Ⅲ级严重"""
+        
+        explanation_label = ttk.Label(explanation_frame, text=explanation_text, font=(self.font_family[0], 9))
+        explanation_label.pack(anchor=tk.W)
+        
+        # 关闭按钮
+        close_button = ttk.Button(main_frame, text="关闭", command=analysis_window.destroy)
+        close_button.pack(pady=10)
+        
+        # 窗口居中
+        analysis_window.transient(self.root)
+        analysis_window.grab_set()
 
 if __name__ == "__main__":
     root = tk.Tk()
