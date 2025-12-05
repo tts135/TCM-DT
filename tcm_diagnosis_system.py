@@ -40,7 +40,23 @@ class TCMDiagnosisSystem:
             'diagnosis': '',
             'evidence': '',
             'doctor': '',
-            'selected_categories': []  # 存储已选择的症状分类
+            'selected_categories': [],  # 存储已选择的症状分类
+            # 新增的基本资料字段
+            'is_urate_lowering_drug': '',
+            'urate_lowering_drug_type': '',
+            'has_gout_attack': '',
+            'is_gout_medication': '',
+            'gout_medication_type': '',
+            'comorbidity_none': '',
+            'comorbidity_hyperlipidemia': '',
+            'comorbidity_diabetes': '',
+            'comorbidity_obesity': '',
+            'comorbidity_hypertension': '',
+            'comorbidity_hyperthyroidism': '',
+            'comorbidity_hypothyroidism': '',
+            'comorbidity_other': '',
+            'symptoms_description': '',
+            'organized_symptoms': ''
         }
         
         # 加载症状数据
@@ -169,74 +185,128 @@ class TCMDiagnosisSystem:
         center_frame = ttk.LabelFrame(main_frame, text="患者信息", padding="5 5 5 5")
         center_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=5, pady=5)
         
-        # 诊断信息
+        # 诊断信息 - 简化为一行，去掉诊断时间和地址
         ttk.Label(center_frame, text="诊断号").grid(row=0, column=0, sticky=tk.W, padx=5, pady=2)
         self.diagnosis_id_var = tk.StringVar(value=self.current_diagnosis['diagnosis_id'])
-        ttk.Entry(center_frame, textvariable=self.diagnosis_id_var, width=20).grid(row=0, column=1, sticky=tk.W, padx=5, pady=2)
+        ttk.Entry(center_frame, textvariable=self.diagnosis_id_var, width=15).grid(row=0, column=1, sticky=tk.W, padx=5, pady=2)
         
-        ttk.Label(center_frame, text="诊断时间").grid(row=0, column=2, sticky=tk.W, padx=5, pady=2)
-        self.diagnosis_time_var = tk.StringVar(value=self.current_diagnosis['diagnosis_time'])
-        ttk.Entry(center_frame, textvariable=self.diagnosis_time_var, width=20).grid(row=0, column=3, sticky=tk.W, padx=5, pady=2)
-        
-        # 患者基本信息
-        ttk.Label(center_frame, text="姓名").grid(row=1, column=0, sticky=tk.W, padx=5, pady=2)
+        ttk.Label(center_frame, text="姓名").grid(row=0, column=2, sticky=tk.W, padx=5, pady=2)
         self.patient_name_var = tk.StringVar()
-        ttk.Entry(center_frame, textvariable=self.patient_name_var, width=15).grid(row=1, column=1, sticky=tk.W, padx=5, pady=2)
+        ttk.Entry(center_frame, textvariable=self.patient_name_var, width=15).grid(row=0, column=3, sticky=tk.W, padx=5, pady=2)
         
-        ttk.Label(center_frame, text="性别").grid(row=1, column=2, sticky=tk.W, padx=5, pady=2)
+        ttk.Label(center_frame, text="性别").grid(row=0, column=4, sticky=tk.W, padx=5, pady=2)
         self.gender_var = tk.StringVar(value="男")
         gender_combo = ttk.Combobox(center_frame, textvariable=self.gender_var, values=["男", "女"], width=5)
-        gender_combo.grid(row=1, column=3, sticky=tk.W, padx=5, pady=2)
+        gender_combo.grid(row=0, column=5, sticky=tk.W, padx=5, pady=2)
         gender_combo.current(0)
         
-        ttk.Label(center_frame, text="年龄").grid(row=1, column=4, sticky=tk.W, padx=5, pady=2)
+        ttk.Label(center_frame, text="年龄").grid(row=0, column=6, sticky=tk.W, padx=5, pady=2)
         self.age_var = tk.StringVar()
-        ttk.Entry(center_frame, textvariable=self.age_var, width=5).grid(row=1, column=5, sticky=tk.W, padx=5, pady=2)
+        ttk.Entry(center_frame, textvariable=self.age_var, width=5).grid(row=0, column=7, sticky=tk.W, padx=5, pady=2)
         
-        ttk.Label(center_frame, text="地址").grid(row=2, column=0, sticky=tk.W, padx=5, pady=2)
-        self.address_var = tk.StringVar()
-        ttk.Entry(center_frame, textvariable=self.address_var, width=40).grid(row=2, column=1, columnspan=5, sticky=tk.W, padx=5, pady=2)
+        # 新增的基本资料字段
+        ttk.Label(center_frame, text="是否服用降尿酸药物").grid(row=3, column=0, sticky=tk.W, padx=5, pady=2)
+        self.is_urate_lowering_drug_var = tk.StringVar()
+        ttk.Combobox(center_frame, textvariable=self.is_urate_lowering_drug_var, values=["0", "1", "2", "-100"], width=5).grid(row=3, column=1, sticky=tk.W, padx=5, pady=2)
+        
+        ttk.Label(center_frame, text="服用哪种降尿酸药物").grid(row=3, column=2, sticky=tk.W, padx=5, pady=2)
+        self.urate_lowering_drug_type_var = tk.StringVar()
+        ttk.Entry(center_frame, textvariable=self.urate_lowering_drug_type_var, width=15).grid(row=3, column=3, sticky=tk.W, padx=5, pady=2)
+        
+        ttk.Label(center_frame, text="是否发作痛风").grid(row=3, column=4, sticky=tk.W, padx=5, pady=2)
+        self.has_gout_attack_var = tk.StringVar()
+        ttk.Combobox(center_frame, textvariable=self.has_gout_attack_var, values=["0", "1", "2", "-100"], width=5).grid(row=3, column=5, sticky=tk.W, padx=5, pady=2)
+        
+        ttk.Label(center_frame, text="是否服用药物").grid(row=4, column=0, sticky=tk.W, padx=5, pady=2)
+        self.is_gout_medication_var = tk.StringVar()
+        ttk.Combobox(center_frame, textvariable=self.is_gout_medication_var, values=["0", "1", "2", "-100"], width=5).grid(row=4, column=1, sticky=tk.W, padx=5, pady=2)
+        
+        ttk.Label(center_frame, text="服用哪种治疗痛风药物").grid(row=4, column=2, sticky=tk.W, padx=5, pady=2)
+        self.gout_medication_type_var = tk.StringVar()
+        ttk.Entry(center_frame, textvariable=self.gout_medication_type_var, width=15).grid(row=4, column=3, sticky=tk.W, padx=5, pady=2)
+        
+        ttk.Label(center_frame, text="合并疾病(无)").grid(row=4, column=4, sticky=tk.W, padx=5, pady=2)
+        self.comorbidity_none_var = tk.StringVar()
+        ttk.Combobox(center_frame, textvariable=self.comorbidity_none_var, values=["0", "1", "-100"], width=5).grid(row=4, column=5, sticky=tk.W, padx=5, pady=2)
+        
+        ttk.Label(center_frame, text="合并疾病(高脂血症)").grid(row=5, column=0, sticky=tk.W, padx=5, pady=2)
+        self.comorbidity_hyperlipidemia_var = tk.StringVar()
+        ttk.Combobox(center_frame, textvariable=self.comorbidity_hyperlipidemia_var, values=["0", "1", "-100"], width=5).grid(row=5, column=1, sticky=tk.W, padx=5, pady=2)
+        
+        ttk.Label(center_frame, text="合并疾病(糖尿病)").grid(row=5, column=2, sticky=tk.W, padx=5, pady=2)
+        self.comorbidity_diabetes_var = tk.StringVar()
+        ttk.Combobox(center_frame, textvariable=self.comorbidity_diabetes_var, values=["0", "1", "-100"], width=5).grid(row=5, column=3, sticky=tk.W, padx=5, pady=2)
+        
+        ttk.Label(center_frame, text="合并疾病(肥胖)").grid(row=5, column=4, sticky=tk.W, padx=5, pady=2)
+        self.comorbidity_obesity_var = tk.StringVar()
+        ttk.Combobox(center_frame, textvariable=self.comorbidity_obesity_var, values=["0", "1", "-100"], width=5).grid(row=5, column=5, sticky=tk.W, padx=5, pady=2)
+        
+        ttk.Label(center_frame, text="合并疾病(高血压)").grid(row=6, column=0, sticky=tk.W, padx=5, pady=2)
+        self.comorbidity_hypertension_var = tk.StringVar()
+        ttk.Combobox(center_frame, textvariable=self.comorbidity_hypertension_var, values=["0", "1", "-100"], width=5).grid(row=6, column=1, sticky=tk.W, padx=5, pady=2)
+        
+        ttk.Label(center_frame, text="合并疾病(甲亢)").grid(row=6, column=2, sticky=tk.W, padx=5, pady=2)
+        self.comorbidity_hyperthyroidism_var = tk.StringVar()
+        ttk.Combobox(center_frame, textvariable=self.comorbidity_hyperthyroidism_var, values=["0", "1", "-100"], width=5).grid(row=6, column=3, sticky=tk.W, padx=5, pady=2)
+        
+        ttk.Label(center_frame, text="合并疾病(甲减)").grid(row=6, column=4, sticky=tk.W, padx=5, pady=2)
+        self.comorbidity_hypothyroidism_var = tk.StringVar()
+        ttk.Combobox(center_frame, textvariable=self.comorbidity_hypothyroidism_var, values=["0", "1", "-100"], width=5).grid(row=6, column=5, sticky=tk.W, padx=5, pady=2)
+        
+        ttk.Label(center_frame, text="其他疾病").grid(row=7, column=0, sticky=tk.W, padx=5, pady=2)
+        self.comorbidity_other_var = tk.StringVar()
+        ttk.Entry(center_frame, textvariable=self.comorbidity_other_var, width=20).grid(row=7, column=1, columnspan=2, sticky=tk.W, padx=5, pady=2)
+        
+        ttk.Label(center_frame, text="症状描述").grid(row=8, column=0, sticky=tk.NW, padx=5, pady=2)
+        self.symptoms_description_var = tk.StringVar()
+        self.symptoms_description_text = scrolledtext.ScrolledText(center_frame, width=60, height=4, wrap=tk.WORD)
+        self.symptoms_description_text.grid(row=8, column=1, columnspan=5, sticky=tk.W+tk.E+tk.N+tk.S, padx=5, pady=2)
+        
+        ttk.Label(center_frame, text="整理后症状").grid(row=9, column=0, sticky=tk.W, padx=5, pady=2)
+        self.organized_symptoms_var = tk.StringVar()
+        self.organized_symptoms_entry = ttk.Entry(center_frame, textvariable=self.organized_symptoms_var, width=60)
+        self.organized_symptoms_entry.grid(row=9, column=1, columnspan=5, sticky=tk.W+tk.E, padx=5, pady=2)
         
         # 症状显示
-        ttk.Label(center_frame, text="症状显示").grid(row=3, column=0, sticky=tk.W, padx=5, pady=5)
+        ttk.Label(center_frame, text="症状显示").grid(row=10, column=0, sticky=tk.W, padx=5, pady=5)
         self.symptom_type_var = tk.StringVar(value="main")
-        ttk.Radiobutton(center_frame, text="主症", variable=self.symptom_type_var, value="main", command=self.update_symptom_display).grid(row=3, column=1, sticky=tk.W, padx=5, pady=2)
-        ttk.Radiobutton(center_frame, text="其他症", variable=self.symptom_type_var, value="other", command=self.update_symptom_display).grid(row=3, column=2, sticky=tk.W, padx=5, pady=2)
+        ttk.Radiobutton(center_frame, text="主症", variable=self.symptom_type_var, value="main", command=self.update_symptom_display).grid(row=10, column=1, sticky=tk.W, padx=5, pady=2)
+        ttk.Radiobutton(center_frame, text="其他症", variable=self.symptom_type_var, value="other", command=self.update_symptom_display).grid(row=10, column=2, sticky=tk.W, padx=5, pady=2)
         
-        # 主症显示
-        ttk.Label(center_frame, text="主症").grid(row=4, column=0, sticky=tk.NW, padx=5, pady=2)
-        self.main_symptoms_var = tk.StringVar()
-        ttk.Entry(center_frame, textvariable=self.main_symptoms_var, width=40).grid(row=4, column=1, columnspan=5, sticky=tk.W, padx=5, pady=2)
+        # 主症显示 - 扩大显示区域，改为可滚动文本框
+        ttk.Label(center_frame, text="主症").grid(row=11, column=0, sticky=tk.NW, padx=5, pady=2)
+        self.main_symptoms_text = scrolledtext.ScrolledText(center_frame, width=60, height=8, wrap=tk.WORD)
+        self.main_symptoms_text.grid(row=11, column=1, columnspan=5, sticky=tk.W+tk.E+tk.N+tk.S, padx=5, pady=2)
         
         # 其他症状显示
-        ttk.Label(center_frame, text="其他症状").grid(row=5, column=0, sticky=tk.NW, padx=5, pady=2)
-        self.other_symptoms_text = scrolledtext.ScrolledText(center_frame, width=40, height=5, wrap=tk.WORD)
-        self.other_symptoms_text.grid(row=5, column=1, columnspan=5, sticky=tk.W+tk.E+tk.N+tk.S, padx=5, pady=2)
+        ttk.Label(center_frame, text="其他症状").grid(row=12, column=0, sticky=tk.NW, padx=5, pady=2)
+        self.other_symptoms_text = scrolledtext.ScrolledText(center_frame, width=60, height=5, wrap=tk.WORD)
+        self.other_symptoms_text.grid(row=12, column=1, columnspan=5, sticky=tk.W+tk.E+tk.N+tk.S, padx=5, pady=2)
         
         # 临床诊断
-        ttk.Label(center_frame, text="临床诊断").grid(row=6, column=0, sticky=tk.W, padx=5, pady=2)
+        ttk.Label(center_frame, text="临床诊断").grid(row=13, column=0, sticky=tk.W, padx=5, pady=2)
         self.diagnosis_var = tk.StringVar()
-        ttk.Entry(center_frame, textvariable=self.diagnosis_var, width=40).grid(row=6, column=1, columnspan=5, sticky=tk.W, padx=5, pady=2)
+        ttk.Entry(center_frame, textvariable=self.diagnosis_var, width=60).grid(row=13, column=1, columnspan=5, sticky=tk.W+tk.E, padx=5, pady=2)
         
         # 诊断证素
-        ttk.Label(center_frame, text="诊断证素").grid(row=7, column=0, sticky=tk.W, padx=5, pady=2)
+        ttk.Label(center_frame, text="诊断证素").grid(row=14, column=0, sticky=tk.W, padx=5, pady=2)
         self.evidence_var = tk.StringVar()
-        ttk.Entry(center_frame, textvariable=self.evidence_var, width=40).grid(row=7, column=1, columnspan=5, sticky=tk.W, padx=5, pady=2)
+        ttk.Entry(center_frame, textvariable=self.evidence_var, width=60).grid(row=14, column=1, columnspan=5, sticky=tk.W+tk.E, padx=5, pady=2)
         
         # 证素计量提示
-        ttk.Label(center_frame, text="证素计量提示").grid(row=8, column=0, sticky=tk.NW, padx=5, pady=2)
-        self.evidence_metric_text = scrolledtext.ScrolledText(center_frame, width=40, height=5, wrap=tk.WORD)
-        self.evidence_metric_text.grid(row=8, column=1, columnspan=5, sticky=tk.W+tk.E+tk.N+tk.S, padx=5, pady=2)
+        ttk.Label(center_frame, text="证素计量提示").grid(row=15, column=0, sticky=tk.NW, padx=5, pady=2)
+        self.evidence_metric_text = scrolledtext.ScrolledText(center_frame, width=60, height=5, wrap=tk.WORD)
+        self.evidence_metric_text.grid(row=15, column=1, columnspan=5, sticky=tk.W+tk.E+tk.N+tk.S, padx=5, pady=2)
         
         # 医生信息
-        ttk.Label(center_frame, text="医生").grid(row=9, column=0, sticky=tk.W, padx=5, pady=2)
+        ttk.Label(center_frame, text="医生").grid(row=16, column=0, sticky=tk.W, padx=5, pady=2)
         self.doctor_var = tk.StringVar()
-        ttk.Entry(center_frame, textvariable=self.doctor_var, width=20).grid(row=9, column=1, sticky=tk.W, padx=5, pady=2)
+        ttk.Entry(center_frame, textvariable=self.doctor_var, width=20).grid(row=16, column=1, sticky=tk.W, padx=5, pady=2)
         
         # 设置列权重，使输入框可以随窗口大小调整
         for i in range(6):
             center_frame.columnconfigure(i, weight=1)
-        for i in range(10):
+        for i in range(17):
             center_frame.rowconfigure(i, weight=1)
         
         # 右侧症状选择区域 - 使用PanedWindow实现可调整宽度的两列布局
@@ -387,6 +457,18 @@ class TCMDiagnosisSystem:
         # 从symptom_data中获取症状分类配置
         symptom_config = self.symptom_data.get("症状分类", {})
         
+        # 预先初始化所有症状变量，避免在循环中重复检查
+        for category in symptom_config:
+            for symptom in symptom_config[category]:
+                if symptom not in self.symptom_vars:
+                    self.symptom_vars[symptom] = tk.BooleanVar()
+                    # 从症状文本中提取四位编号
+                    symptom_parts = symptom.split(' ', 1)
+                    symptom_code = symptom_parts[0] if len(symptom_parts) > 1 else ''
+                    # 如果症状编号已经在main_symptoms中，设置为选中
+                    if symptom_code and symptom_code in self.current_diagnosis['main_symptoms']:
+                        self.symptom_vars[symptom].set(True)
+        
         if not display_categories:
             # 如果没有选择分类，显示所有症状
             ttk.Label(self.symptoms_checkbox_frame, text="所有症状", font=(self.font_family[0], 10, 'bold')).pack(anchor=tk.W, padx=5, pady=5)
@@ -400,13 +482,6 @@ class TCMDiagnosisSystem:
                 
                 if symptoms:
                     for symptom in symptoms:
-                        # 检查症状是否已经在symptom_vars中
-                        if symptom not in self.symptom_vars:
-                            self.symptom_vars[symptom] = tk.BooleanVar()
-                            # 如果症状已经在main_symptoms中，设置为选中
-                            if symptom in self.current_diagnosis['main_symptoms']:
-                                self.symptom_vars[symptom].set(True)
-                        
                         # 创建复选框
                         chk = ttk.Checkbutton(self.symptoms_checkbox_frame, text=symptom, variable=self.symptom_vars[symptom], 
                                               command=lambda s=symptom, v=self.symptom_vars[symptom]: self.on_symptom_select(s, v))
@@ -429,13 +504,6 @@ class TCMDiagnosisSystem:
                     
                     if symptoms:
                         for symptom in symptoms:
-                            # 检查症状是否已经在symptom_vars中
-                            if symptom not in self.symptom_vars:
-                                self.symptom_vars[symptom] = tk.BooleanVar()
-                                # 如果症状已经在main_symptoms中，设置为选中
-                                if symptom in self.current_diagnosis['main_symptoms']:
-                                    self.symptom_vars[symptom].set(True)
-                            
                             # 创建复选框
                             chk = ttk.Checkbutton(self.symptoms_checkbox_frame, text=symptom, variable=self.symptom_vars[symptom], 
                                                   command=lambda s=symptom, v=self.symptom_vars[symptom]: self.on_symptom_select(s, v))
@@ -462,10 +530,15 @@ class TCMDiagnosisSystem:
         symptom_code = symptom_parts[0] if len(symptom_parts) > 1 else ''
         actual_symptom = symptom_parts[1] if len(symptom_parts) > 1 else symptom
         
+        # 确保symptom_code是四位数字
+        if not symptom_code or not symptom_code.isdigit() or len(symptom_code) != 4:
+            print(f"警告: 症状 '{symptom}' 没有有效的四位编号")
+            return
+        
         if var.get():
-            # 添加到主症
-            if actual_symptom not in self.current_diagnosis['main_symptoms']:
-                self.current_diagnosis['main_symptoms'].append(actual_symptom)
+            # 添加到主症 - 使用四位编号而不是症状名称
+            if symptom_code not in self.current_diagnosis['main_symptoms']:
+                self.current_diagnosis['main_symptoms'].append(symptom_code)
             
             # 查找并添加该症状所属的分类到selected_categories
             self._update_selected_categories_for_symptom(symptom)
@@ -473,9 +546,9 @@ class TCMDiagnosisSystem:
             # 显示该症状的原始relatedSyndromes数据
             self.display_related_syndromes(symptom_code, actual_symptom)
         else:
-            # 从主症中移除
-            if actual_symptom in self.current_diagnosis['main_symptoms']:
-                self.current_diagnosis['main_symptoms'].remove(actual_symptom)
+            # 从主症中移除 - 使用四位编号
+            if symptom_code in self.current_diagnosis['main_symptoms']:
+                self.current_diagnosis['main_symptoms'].remove(symptom_code)
             
             # 检查是否需要从selected_categories中移除相应的分类
             self._cleanup_unused_categories()
@@ -491,29 +564,41 @@ class TCMDiagnosisSystem:
         """查找症状所属的分类并添加到selected_categories"""
         symptom_config = self.symptom_data.get("症状分类", {})
         
+        # 从症状文本中提取四位数字代码
+        symptom_parts = symptom.split(' ', 1)
+        symptom_code = symptom_parts[0] if len(symptom_parts) > 1 else ''
+        
+        # 确保symptom_code是四位数字
+        if not symptom_code or not symptom_code.isdigit() or len(symptom_code) != 4:
+            print(f"警告: 症状 '{symptom}' 没有有效的四位编号")
+            return
+        
+        # 查找该症状所属的分类
         for category_name, symptoms in symptom_config.items():
             if symptom in symptoms:
-                # 如果该分类尚未在selected_categories中，则添加
-                if category_name not in self.current_diagnosis['selected_categories']:
-                    self.current_diagnosis['selected_categories'].append(category_name)
+                # 将症状代码添加到selected_categories中，而不是分类名称
+                if symptom_code not in self.current_diagnosis['selected_categories']:
+                    self.current_diagnosis['selected_categories'].append(symptom_code)
                 break
     
     def _cleanup_unused_categories(self):
-        """清理不再使用的分类（即没有选中症状的分类）"""
+        """清理不再使用的症状代码（即没有选中的症状代码）"""
         symptom_config = self.symptom_data.get("症状分类", {})
-        used_categories = set()
+        used_symptom_codes = set()
         
-        # 找出所有被选中症状所属的分类
+        # 找出所有被选中症状的代码
         for symptom_text in self.symptom_vars:
             if self.symptom_vars[symptom_text].get():
-                # 查找该症状所属的分类
-                for category_name, symptoms in symptom_config.items():
-                    if symptom_text in symptoms:
-                        used_categories.add(category_name)
-                        break
+                # 从症状文本中提取四位数字代码
+                symptom_parts = symptom_text.split(' ', 1)
+                symptom_code = symptom_parts[0] if len(symptom_parts) > 1 else ''
+                
+                # 确保symptom_code是四位数字
+                if symptom_code and symptom_code.isdigit() and len(symptom_code) == 4:
+                    used_symptom_codes.add(symptom_code)
         
-        # 更新selected_categories只保留有选中症状的分类
-        self.current_diagnosis['selected_categories'] = list(used_categories)
+        # 更新selected_categories只保留有选中症状的代码
+        self.current_diagnosis['selected_categories'] = list(used_symptom_codes)
         
         # 更新显示
         self.update_symptom_display()
@@ -521,12 +606,50 @@ class TCMDiagnosisSystem:
     # new_diagnosis方法已在前面定义，这里省略
     
     def update_symptom_display(self):
-        # 更新症状显示
-        self.main_symptoms_var.set(", ".join(self.current_diagnosis['main_symptoms']))
+        # 获取整理后症状（不再合并到主症中）
+        organized_symptoms = self.organized_symptoms_var.get().strip()
+        
+        # 主症只显示选中的症状（基于四位编号的症状）
+        # 将四位编号转换为对应的症状名称
+        symptom_names = []
+        for code in self.current_diagnosis['main_symptoms']:
+            # 从SD_Diagram.json中查找对应的症状名称
+            try:
+                diagram_path = os.path.join(os.path.dirname(__file__), 'data', 'SD_Diagram.json')
+                with open(diagram_path, 'r', encoding='utf-8') as f:
+                    diagram_data = json.load(f)
+                
+                # 遍历所有分类查找症状
+                found = False
+                for category_data in diagram_data:
+                    symptoms = category_data.get('symptoms', [])
+                    for symptom_data in symptoms:
+                        if symptom_data.get('code') == code:
+                            symptom_name = symptom_data.get('name', '')
+                            if symptom_name:
+                                symptom_names.append(f"{symptom_name}:{code}")
+                                found = True
+                                break
+                    if found:
+                        break
+                
+                # 如果没有找到，则直接使用编号
+                if not found:
+                    symptom_names.append(code)
+            except Exception as e:
+                # 如果出错，直接使用编号
+                print(f"查找症状名称出错: {str(e)}")
+                symptom_names.append(code)
+        
+        main_symptoms = ", ".join(symptom_names)
+        
+        # 更新症状显示 - 使用新的文本框
+        self.main_symptoms_text.delete(1.0, tk.END)
+        self.main_symptoms_text.insert(tk.END, main_symptoms)
         
         # 如果当前选择的是其他症，则自动填充一些示例文本
         if self.symptom_type_var.get() == "other" and not self.other_symptoms_text.get(1.0, tk.END).strip():
-            self.other_symptoms_text.insert(tk.END, "新起恶寒发热，新起恶寒重，新病无汗，头痛，喷嚏，\n咳嗽，项强，舌淡红，舌苔薄白，脉浮，脉紧")
+            self.other_symptoms_text.insert(tk.END, "新起恶寒发热:0201，新起恶寒重:0202，新病无汗:0303，头痛:0401，喷嚏:0415，\n咳嗽:0801，项强:0407，舌淡红:1803，舌苔薄白:1831，脉浮:1901，脉紧:1913")
         
         # 调用analyze_elements()更新诊断证素和证素计量提示
         self.analyze_elements()
@@ -573,21 +696,147 @@ class TCMDiagnosisSystem:
             self.elements_text.insert(tk.END, f"加载证素数据出错：{str(e)}")
             
     def analyze_elements(self):
-        # 获取当前选择的主症
-        main_symptoms = self.current_diagnosis['main_symptoms']
+        """分析当前选中的症状对应的证素"""
+        # 优先使用current_diagnosis中存储的main_symptoms（四位代码列表）
+        main_symptoms = self.current_diagnosis.get('main_symptoms', [])
         
-        # 如果没有选择症状，则清空相关显示
+        # 确保所有症状代码都是字符串格式
+        main_symptoms = [str(code) for code in main_symptoms]
+        
+        # 如果current_diagnosis中没有症状，则尝试从界面获取
         if not main_symptoms:
+            # 获取整理后症状
+            organized_symptoms = self.organized_symptoms_var.get().strip()
+            
+            # 如果没有整理后症状，则尝试从主症文本框获取
+            if not organized_symptoms:
+                # 从主症文本框获取四位编号
+                main_symptoms_text = self.main_symptoms_text.get(1.0, tk.END).strip()
+                if not main_symptoms_text:
+                    print("没有主症，无法进行分析")
+                    self.evidence_var.set("")
+                    self.evidence_metric_text.delete(1.0, tk.END)
+                    return
+                
+                # 解析主症文本，提取症状代码
+                main_symptoms = []
+                print(f"主症文本内容: '{main_symptoms_text}'")
+                
+                # 处理逗号分隔的症状列表
+                symptom_items = main_symptoms_text.split(', ')
+                for symptom_item in symptom_items:
+                    symptom_item = symptom_item.strip()
+                    print(f"处理症状项: '{symptom_item}'")
+                    if symptom_item:
+                        # 从"症状名称:代码"格式中提取代码
+                        if ':' in symptom_item:
+                            parts = symptom_item.rsplit(':', 1)  # 从右边分割，避免症状名称中的冒号干扰
+                            print(f"分割结果: {parts}")
+                            if len(parts) >= 2:
+                                symptom_code = parts[1].strip()
+                                if symptom_code.isdigit() and len(symptom_code) == 4:
+                                    main_symptoms.append(symptom_code)
+                                    print(f"添加主症代码: {symptom_code}")
+                                else:
+                                    print(f"警告: 症状 '{symptom_item}' 没有有效的四位编号")
+                        else:
+                            # 如果没有冒号，尝试直接使用四位数字代码
+                            if symptom_item.isdigit() and len(symptom_item) == 4:
+                                main_symptoms.append(symptom_item)
+                                print(f"添加主症代码: {symptom_item}")
+                            else:
+                                print(f"警告: 症状 '{symptom_item}' 没有有效的四位编号")
+            else:
+                # 从整理后症状中提取四位编号
+                import re
+                # 查找所有四位数字编号
+                code_pattern = r'(\d{4})'
+                codes = re.findall(code_pattern, organized_symptoms)
+                
+                # 使用四位编号作为症状标识
+                if codes:
+                    main_symptoms = codes
+                else:
+                    # 如果没有找到四位编号，尝试从症状名称映射到代码
+                    print("警告: 整理后症状中没有找到四位编号，尝试从症状名称映射到代码")
+                    # 这里可以添加从症状名称映射到代码的逻辑
+                    # 目前暂时返回空，因为没有有效的代码
+                    main_symptoms = []
+        
+        # 获取其他症状（如果有）
+        other_symptoms_text = self.other_symptoms_text.get(1.0, tk.END).strip()
+        if other_symptoms_text:
+            print(f"其他症状文本内容: '{other_symptoms_text}'")
+            
+            # 从SD_Diagram.json加载症状数据，用于名称到代码的映射
+            try:
+                diagram_path = os.path.join(os.path.dirname(__file__), 'data', 'SD_Diagram.json')
+                with open(diagram_path, 'r', encoding='utf-8') as f:
+                    diagram_data = json.load(f)
+                
+                # 创建症状名称到代码的映射字典
+                symptom_name_to_code = {}
+                for category_data in diagram_data:
+                    symptoms = category_data.get('symptoms', [])
+                    for symptom_data in symptoms:
+                        symptom_name = symptom_data.get('name', '')
+                        symptom_code = symptom_data.get('code', '')
+                        if symptom_name and symptom_code:
+                            symptom_name_to_code[symptom_name] = symptom_code
+                
+                # 处理其他症状文本，提取症状名称并转换为代码
+                import re
+                # 查找所有四位数字编号
+                code_pattern = r'(\d{4})'
+                existing_codes = re.findall(code_pattern, other_symptoms_text)
+                
+                # 添加已有的四位数字代码
+                for code in existing_codes:
+                    if code not in main_symptoms:
+                        main_symptoms.append(code)
+                        print(f"从其他症状添加代码: {code}")
+                
+                # 查找没有代码的症状名称
+                # 移除已有的四位数字代码和冒号后的内容
+                text_without_codes = re.sub(r':\d{4}', '', other_symptoms_text)
+                text_without_codes = re.sub(r'\d{4}', '', text_without_codes)
+                
+                # 分割文本获取可能的症状名称
+                potential_symptoms = re.split(r'[，,、\s]+', text_without_codes)
+                
+                for symptom_name in potential_symptoms:
+                    symptom_name = symptom_name.strip()
+                    if symptom_name and symptom_name in symptom_name_to_code:
+                        code = symptom_name_to_code[symptom_name]
+                        if code not in main_symptoms:
+                            main_symptoms.append(code)
+                            print(f"从其他症状名称映射添加代码: {symptom_name} -> {code}")
+                
+            except Exception as e:
+                print(f"加载症状数据出错: {str(e)}")
+        
+        # 如果没有症状，则返回
+        if not main_symptoms:
+            print("没有症状，无法进行分析")
             self.evidence_var.set("")
             self.evidence_metric_text.delete(1.0, tk.END)
             return
+        
+        print(f"开始分析症状: {main_symptoms}")
         
         try:
             # 使用证素分析器进行分析
             analysis_result = self.element_analyzer.analyze_patient_symptoms(main_symptoms)
             
+            # 提取分析结果中的数据
+            element_scores = analysis_result.get('element_scores', {})
+            symptom_details = analysis_result.get('symptom_details', {})
+            
+            print(f"显示分析结果，证素数量: {len(element_scores)}, 症状详情数量: {len(symptom_details)}")
+            
             # 获取诊断证素
             diagnosis_elements = self.element_analyzer.get_diagnosis_elements(analysis_result)
+            print(f"诊断证素: {diagnosis_elements}")
             self.evidence_var.set(diagnosis_elements)
             
             # 获取证素计量提示文本
@@ -595,8 +844,11 @@ class TCMDiagnosisSystem:
             self.evidence_metric_text.delete(1.0, tk.END)
             self.evidence_metric_text.insert(tk.END, metric_text)
             
+            print(f"分析完成，诊断证素: {diagnosis_elements}")
+            
         except Exception as e:
             # 处理可能的错误
+            print(f"证素分析出错: {str(e)}")
             self.update_status(f"证素分析出错: {str(e)}", timeout=5000)
             # 清空相关显示
             self.evidence_var.set("")
@@ -619,7 +871,7 @@ class TCMDiagnosisSystem:
         # 创建新窗口
         info_window = tk.Toplevel(self.root)
         info_window.title("患者基本资料")
-        info_window.geometry("800x600")
+        info_window.geometry("1200x600")
         info_window.resizable(True, True)
         
         # 创建滚动条框架
@@ -634,8 +886,16 @@ class TCMDiagnosisSystem:
         v_scrollbar = ttk.Scrollbar(frame)
         v_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         
-        # 创建表格
-        tree = ttk.Treeview(frame, columns=("诊断号", "诊断时间", "姓名", "性别", "年龄", "地址"),
+        # 创建表格 - 增加新字段
+        columns = (
+            "诊断号", "诊断时间", "姓名", "性别", "年龄", "地址",
+            "是否服用降尿酸药物", "服用哪种降尿酸药物", "是否发作痛风", "是否服用药物", 
+            "服用哪种治疗痛风药物", "合并疾病(无)", "合并疾病(高脂血症)", "合并疾病(糖尿病)", 
+            "合并疾病(肥胖)", "合并疾病(高血压)", "合并疾病(甲亢)", "合并疾病(甲减)", 
+            "合并疾病(其他)", "症状描述", "整理症状"
+        )
+        
+        tree = ttk.Treeview(frame, columns=columns,
                            show="headings", yscrollcommand=v_scrollbar.set,
                            xscrollcommand=h_scrollbar.set)
         
@@ -646,14 +906,25 @@ class TCMDiagnosisSystem:
         tree.column("性别", width=50, anchor="center")
         tree.column("年龄", width=50, anchor="center")
         tree.column("地址", width=200, anchor="center")
+        tree.column("是否服用降尿酸药物", width=80, anchor="center")
+        tree.column("服用哪种降尿酸药物", width=120, anchor="center")
+        tree.column("是否发作痛风", width=80, anchor="center")
+        tree.column("是否服用药物", width=80, anchor="center")
+        tree.column("服用哪种治疗痛风药物", width=120, anchor="center")
+        tree.column("合并疾病(无)", width=80, anchor="center")
+        tree.column("合并疾病(高脂血症)", width=80, anchor="center")
+        tree.column("合并疾病(糖尿病)", width=80, anchor="center")
+        tree.column("合并疾病(肥胖)", width=80, anchor="center")
+        tree.column("合并疾病(高血压)", width=80, anchor="center")
+        tree.column("合并疾病(甲亢)", width=80, anchor="center")
+        tree.column("合并疾病(甲减)", width=80, anchor="center")
+        tree.column("合并疾病(其他)", width=120, anchor="center")
+        tree.column("症状描述", width=150, anchor="center")
+        tree.column("整理症状", width=150, anchor="center")
         
         # 设置列标题
-        tree.heading("诊断号", text="诊断号")
-        tree.heading("诊断时间", text="诊断时间")
-        tree.heading("姓名", text="姓名")
-        tree.heading("性别", text="性别")
-        tree.heading("年龄", text="年龄")
-        tree.heading("地址", text="地址")
+        for col in columns:
+            tree.heading(col, text=col)
         
         # 绑定滚动条
         v_scrollbar.config(command=tree.yview)
@@ -674,16 +945,32 @@ class TCMDiagnosisSystem:
         
         # 填充数据到表格
         for record in patient_data:
-            # 提取所需字段，如果不存在则使用空字符串
-            diagnosis_id = record.get('diagnosis_id', '')
-            diagnosis_time = record.get('diagnosis_time', '')
-            patient_name = record.get('patient_name', '')
-            gender = record.get('gender', '')
-            age = record.get('age', '')
-            address = record.get('address', '')
-            
+            # 提取所有字段，如果不存在则使用空字符串
+            values = (
+                record.get('diagnosis_id', ''),
+                record.get('diagnosis_time', ''),
+                record.get('patient_name', ''),
+                record.get('gender', ''),
+                record.get('age', ''),
+                record.get('address', ''),
+                record.get('is_urate_lowering_drug', ''),
+                record.get('urate_lowering_drug_type', ''),
+                record.get('has_gout_attack', ''),
+                record.get('is_gout_medication', ''),
+                record.get('gout_medication_type', ''),
+                record.get('comorbidity_none', ''),
+                record.get('comorbidity_hyperlipidemia', ''),
+                record.get('comorbidity_diabetes', ''),
+                record.get('comorbidity_obesity', ''),
+                record.get('comorbidity_hypertension', ''),
+                record.get('comorbidity_hyperthyroidism', ''),
+                record.get('comorbidity_hypothyroidism', ''),
+                record.get('comorbidity_other', ''),
+                record.get('symptoms_description', ''),
+                record.get('organized_symptoms', '')
+            )
             # 插入行
-            tree.insert('', tk.END, values=(diagnosis_id, diagnosis_time, patient_name, gender, age, address))
+            tree.insert('', tk.END, values=values)
         
         # 放置表格
         tree.pack(fill=tk.BOTH, expand=True)
@@ -809,12 +1096,34 @@ class TCMDiagnosisSystem:
             
             # 更新界面显示
             self.diagnosis_id_var.set(record.get('diagnosis_id', ''))
-            self.diagnosis_time_var.set(record.get('diagnosis_time', ''))
             self.patient_name_var.set(record.get('patient_name', ''))
             self.gender_var.set(record.get('gender', '男'))
             self.age_var.set(record.get('age', ''))
-            self.address_var.set(record.get('address', ''))
-            self.main_symptoms_var.set(', '.join(record.get('main_symptoms', [])))
+            
+            # 加载新增的基本资料字段
+            self.is_urate_lowering_drug_var.set(record.get('is_urate_lowering_drug', ''))
+            self.urate_lowering_drug_type_var.set(record.get('urate_lowering_drug_type', ''))
+            self.has_gout_attack_var.set(record.get('has_gout_attack', ''))
+            self.is_gout_medication_var.set(record.get('is_gout_medication', ''))
+            self.gout_medication_type_var.set(record.get('gout_medication_type', ''))
+            self.comorbidity_none_var.set(record.get('comorbidity_none', ''))
+            self.comorbidity_hyperlipidemia_var.set(record.get('comorbidity_hyperlipidemia', ''))
+            self.comorbidity_diabetes_var.set(record.get('comorbidity_diabetes', ''))
+            self.comorbidity_obesity_var.set(record.get('comorbidity_obesity', ''))
+            self.comorbidity_hypertension_var.set(record.get('comorbidity_hypertension', ''))
+            self.comorbidity_hyperthyroidism_var.set(record.get('comorbidity_hyperthyroidism', ''))
+            self.comorbidity_hypothyroidism_var.set(record.get('comorbidity_hypothyroidism', ''))
+            self.comorbidity_other_var.set(record.get('comorbidity_other', ''))
+            
+            # 更新症状描述文本框
+            self.symptoms_description_text.delete(1.0, tk.END)
+            self.symptoms_description_text.insert(tk.END, record.get('symptoms_description', ''))
+            
+            self.organized_symptoms_var.set(record.get('organized_symptoms', ''))
+            
+            # 更新主症文本框
+            self.main_symptoms_text.delete(1.0, tk.END)
+            self.main_symptoms_text.insert(tk.END, ', '.join(record.get('main_symptoms', [])))
             
             # 更新其他症状文本框
             self.other_symptoms_text.delete(1.0, tk.END)
@@ -822,6 +1131,12 @@ class TCMDiagnosisSystem:
             
             self.diagnosis_var.set(record.get('diagnosis', ''))
             self.evidence_var.set(record.get('evidence', ''))
+            
+            # 加载证素计量提示
+            self.evidence_metric_text.delete(1.0, tk.END)
+            if 'evidence_metric' in record and record['evidence_metric']:
+                self.evidence_metric_text.insert(tk.END, record['evidence_metric'])
+            
             self.doctor_var.set(record.get('doctor', ''))
             
             # 重置症状选择状态
@@ -848,16 +1163,80 @@ class TCMDiagnosisSystem:
     
     def save_diagnosis(self):
         # 保存诊断记录
+        # 获取主症文本框内容并转换为列表
+        main_symptoms_text = self.main_symptoms_text.get(1.0, tk.END).strip()
+        main_symptoms = [symptom.strip() for symptom in main_symptoms_text.split(',') if symptom.strip()]
+        
+        # 从other_symptoms中提取症状代码
+        other_symptoms_text = self.other_symptoms_text.get(1.0, tk.END).strip()
+        other_symptom_codes = []
+        if other_symptoms_text:
+            # 提取已有的四位数字代码
+            existing_codes = re.findall(r'(\d{4})', other_symptoms_text)
+            other_symptom_codes.extend(existing_codes)
+            
+            # 尝试将症状名称映射为代码
+            try:
+                with open(os.path.join(os.path.dirname(__file__), 'data', 'SD_Diagram.json'), 'r', encoding='utf-8') as f:
+                    symptom_data = json.load(f)
+                
+                # 创建症状名称到代码的映射字典
+                symptom_name_to_code = {}
+                for category, symptoms in symptom_data.get("症状分类", {}).items():
+                    for symptom in symptoms:
+                        parts = symptom.split(' ', 1)
+                        if len(parts) == 2:
+                            code = parts[0]
+                            name = parts[1]
+                            symptom_name_to_code[name] = code
+                
+                # 移除已有代码，只保留症状名称
+                text_without_codes = re.sub(r':\d{4}', '', other_symptoms_text)
+                symptom_names = [name.strip() for name in text_without_codes.split('，') if name.strip()]
+                
+                # 将症状名称映射为代码
+                for name in symptom_names:
+                    if name in symptom_name_to_code:
+                        code = symptom_name_to_code[name]
+                        if code not in other_symptom_codes:
+                            other_symptom_codes.append(code)
+            except Exception as e:
+                print(f"映射症状名称到代码时出错: {e}")
+        
+        # 合并主症和其他症状的代码到selected_categories
+        selected_categories = main_symptoms.copy()
+        for code in other_symptom_codes:
+            if code not in selected_categories:
+                selected_categories.append(code)
+        
         # 更新当前诊断数据
         self.current_diagnosis.update({
             'patient_name': self.patient_name_var.get(),
             'gender': self.gender_var.get(),
             'age': self.age_var.get(),
-            'address': self.address_var.get(),
-            'other_symptoms': self.other_symptoms_text.get(1.0, tk.END).strip(),
+            'main_symptoms': main_symptoms,  # 使用从文本框获取的症状列表
+            'other_symptoms': other_symptoms_text,
+            'selected_categories': selected_categories,  # 更新selected_categories
             'diagnosis': self.diagnosis_var.get(),
             'evidence': self.evidence_var.get(),
-            'doctor': self.doctor_var.get()
+            'evidence_metric': self.evidence_metric_text.get(1.0, tk.END).strip(),  # 添加证素计量提示的保存
+            'doctor': self.doctor_var.get(),
+            # 新增的基本资料字段
+            'is_urate_lowering_drug': self.is_urate_lowering_drug_var.get(),
+            'urate_lowering_drug_type': self.urate_lowering_drug_type_var.get(),
+            'has_gout_attack': self.has_gout_attack_var.get(),
+            'is_gout_medication': self.is_gout_medication_var.get(),
+            'gout_medication_type': self.gout_medication_type_var.get(),
+            'comorbidity_none': self.comorbidity_none_var.get(),
+            'comorbidity_hyperlipidemia': self.comorbidity_hyperlipidemia_var.get(),
+            'comorbidity_diabetes': self.comorbidity_diabetes_var.get(),
+            'comorbidity_obesity': self.comorbidity_obesity_var.get(),
+            'comorbidity_hypertension': self.comorbidity_hypertension_var.get(),
+            'comorbidity_hyperthyroidism': self.comorbidity_hyperthyroidism_var.get(),
+            'comorbidity_hypothyroidism': self.comorbidity_hypothyroidism_var.get(),
+            'comorbidity_other': self.comorbidity_other_var.get(),
+            'symptoms_description': self.symptoms_description_text.get(1.0, tk.END).strip(),
+            'organized_symptoms': self.organized_symptoms_var.get()
         })
         
         # 保存到患者数据JSON文件
@@ -922,21 +1301,57 @@ class TCMDiagnosisSystem:
             'other_symptoms': '',
             'diagnosis': '',
             'evidence': '',
+            'evidence_metric': '',  # 添加证素计量提示字段
             'doctor': '',
-            'selected_categories': []
+            'selected_categories': [],
+            # 新增的基本资料字段
+            'is_urate_lowering_drug': '',
+            'urate_lowering_drug_type': '',
+            'has_gout_attack': '',
+            'is_gout_medication': '',
+            'gout_medication_type': '',
+            'comorbidity_none': '',
+            'comorbidity_hyperlipidemia': '',
+            'comorbidity_diabetes': '',
+            'comorbidity_obesity': '',
+            'comorbidity_hypertension': '',
+            'comorbidity_hyperthyroidism': '',
+            'comorbidity_hypothyroidism': '',
+            'comorbidity_other': '',
+            'symptoms_description': '',
+            'organized_symptoms': ''
         }
         
         # 重置界面
         self.diagnosis_id_var.set(self.current_diagnosis['diagnosis_id'])
-        self.diagnosis_time_var.set(self.current_diagnosis['diagnosis_time'])
         self.patient_name_var.set('')
         self.gender_var.set('男')
         self.age_var.set('')
-        self.address_var.set('')
-        self.main_symptoms_var.set('')
+        
+        # 重置新增的基本资料字段
+        self.is_urate_lowering_drug_var.set('')
+        self.urate_lowering_drug_type_var.set('')
+        self.has_gout_attack_var.set('')
+        self.is_gout_medication_var.set('')
+        self.gout_medication_type_var.set('')
+        self.comorbidity_none_var.set('')
+        self.comorbidity_hyperlipidemia_var.set('')
+        self.comorbidity_diabetes_var.set('')
+        self.comorbidity_obesity_var.set('')
+        self.comorbidity_hypertension_var.set('')
+        self.comorbidity_hyperthyroidism_var.set('')
+        self.comorbidity_hypothyroidism_var.set('')
+        self.comorbidity_other_var.set('')
+        
+        # 重置症状描述文本框
+        self.symptoms_description_text.delete(1.0, tk.END)
+        self.organized_symptoms_var.set('')
+        
+        self.main_symptoms_text.delete(1.0, tk.END)  # 清空主症文本框
         self.other_symptoms_text.delete(1.0, tk.END)
         self.diagnosis_var.set('')
         self.evidence_var.set('')
+        self.evidence_metric_text.delete(1.0, tk.END)  # 清空证素计量提示文本框
         self.doctor_var.set('')
         
         # 重置症状选择
