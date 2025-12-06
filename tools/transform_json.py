@@ -1,7 +1,7 @@
 import json
 
 # 读取原始JSON文件
-with open('SD_Diagram.json', 'r', encoding='utf-8') as f:
+with open('data/SD_Diagram.json', 'r', encoding='utf-8') as f:
     data = json.load(f)
 
 # 创建新的结构 - 直接包含所有category对象的数组

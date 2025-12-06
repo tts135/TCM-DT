@@ -40,7 +40,7 @@ class TCMDiagnosisSystem:
             'diagnosis': '',
             'evidence': '',
             'doctor': '',
-            'selected_categories': [],  # 存储已选择的症状分类
+            # 'selected_categories': [],  # 存储已选择的症状分类 - 移到类属性中
             # 新增的基本资料字段
             'is_urate_lowering_drug': '',
             'urate_lowering_drug_type': '',
@@ -67,6 +67,9 @@ class TCMDiagnosisSystem:
         
         # 初始化证素分析器
         self.element_analyzer = get_analyzer()
+        
+        # 初始化已选择的症状分类集合
+        self.selected_categories = set()
         
         # 创建界面
         self.create_menu()
@@ -393,6 +396,13 @@ class TCMDiagnosisSystem:
         # 从配置中获取症状分类数据
         categories = list(self.symptom_data.get("症状分类", {}).keys())
         
+        # 创建全选复选框
+        self.category_select_all_var = tk.BooleanVar()
+        self.category_select_all_chk = ttk.Checkbutton(self.symptom_categories_frame, text="全选分类", 
+                                                      variable=self.category_select_all_var,
+                                                      command=self.on_category_select_all)
+        self.category_select_all_chk.pack(anchor=tk.W, padx=5, pady=5)
+        
         # 创建多选列表框 - 大幅增加宽度以显示完整的病因分类名称
         self.category_listbox = tk.Listbox(self.symptom_categories_frame, width=40, height=25, selectmode=tk.EXTENDED)
         
@@ -416,6 +426,20 @@ class TCMDiagnosisSystem:
         # 设置默认选中状态为空
         # 绑定事件
         self.category_listbox.bind('<<ListboxSelect>>', self.on_category_select)
+    
+    def on_category_select_all(self):
+        # 根据复选框的状态执行全选或取消全选操作
+        select_all = self.category_select_all_var.get()
+        
+        if select_all:
+            # 全选所有分类
+            self.category_listbox.select_set(0, tk.END)
+        else:
+            # 取消选择所有分类
+            self.category_listbox.select_clear(0, tk.END)
+        
+        # 更新症状列表
+        self.update_symptoms_list()
     
     def populate_symptoms(self):
         # 创建症状多选列表
@@ -457,31 +481,32 @@ class TCMDiagnosisSystem:
         # 从symptom_data中获取症状分类配置
         symptom_config = self.symptom_data.get("症状分类", {})
         
-        # 预先初始化所有症状变量，避免在循环中重复检查
-        for category in symptom_config:
-            for symptom in symptom_config[category]:
-                if symptom not in self.symptom_vars:
-                    self.symptom_vars[symptom] = tk.BooleanVar()
-                    # 从症状文本中提取四位编号
-                    symptom_parts = symptom.split(' ', 1)
-                    symptom_code = symptom_parts[0] if len(symptom_parts) > 1 else ''
-                    # 如果症状编号已经在main_symptoms中，设置为选中
-                    if symptom_code and symptom_code in self.current_diagnosis['main_symptoms']:
-                        self.symptom_vars[symptom].set(True)
-        
+        # 收集当前要显示的所有症状
+        current_symptoms = []
         if not display_categories:
             # 如果没有选择分类，显示所有症状
             ttk.Label(self.symptoms_checkbox_frame, text="所有症状", font=(self.font_family[0], 10, 'bold')).pack(anchor=tk.W, padx=5, pady=5)
             
+
+            
             # 按分类组织显示所有症状
             for category in sorted(symptom_config.keys()):
                 symptoms = symptom_config[category]
+                current_symptoms.extend(symptoms)
                 
                 # 显示分类名称
                 ttk.Label(self.symptoms_checkbox_frame, text=f"{category}:", font=(self.font_family[0], 9, 'italic')).pack(anchor=tk.W, padx=10, pady=3)
                 
                 if symptoms:
                     for symptom in symptoms:
+                        # 动态创建或获取症状变量
+                        if symptom not in self.symptom_vars:
+                            self.symptom_vars[symptom] = tk.BooleanVar()
+                            # 检查症状是否应该被选中
+                            symptom_parts = symptom.split(' ', 1)
+                            symptom_code = symptom_parts[0] if len(symptom_parts) > 1 else ''
+                            if symptom_code and symptom_code in self.current_diagnosis['main_symptoms']:
+                                self.symptom_vars[symptom].set(True)
                         # 创建复选框
                         chk = ttk.Checkbutton(self.symptoms_checkbox_frame, text=symptom, variable=self.symptom_vars[symptom], 
                                               command=lambda s=symptom, v=self.symptom_vars[symptom]: self.on_symptom_select(s, v))
@@ -494,16 +519,27 @@ class TCMDiagnosisSystem:
             # 显示当前选中的分类名称
             ttk.Label(self.symptoms_checkbox_frame, text=f"当前选中分类: {', '.join(display_categories)}", font=(self.font_family[0], 10, 'bold')).pack(anchor=tk.W, padx=5, pady=5)
             
+
+            
             # 为每个选中的分类创建症状复选框
             for category in display_categories:
                 if category in symptom_config:
                     symptoms = symptom_config[category]
+                    current_symptoms.extend(symptoms)
                     
                     # 显示分类名称
                     ttk.Label(self.symptoms_checkbox_frame, text=f"{category}:", font=(self.font_family[0], 9, 'italic')).pack(anchor=tk.W, padx=10, pady=3)
                     
                     if symptoms:
                         for symptom in symptoms:
+                            # 动态创建或获取症状变量
+                            if symptom not in self.symptom_vars:
+                                self.symptom_vars[symptom] = tk.BooleanVar()
+                                # 检查症状是否应该被选中
+                                symptom_parts = symptom.split(' ', 1)
+                                symptom_code = symptom_parts[0] if len(symptom_parts) > 1 else ''
+                                if symptom_code and symptom_code in self.current_diagnosis['main_symptoms']:
+                                    self.symptom_vars[symptom].set(True)
                             # 创建复选框
                             chk = ttk.Checkbutton(self.symptoms_checkbox_frame, text=symptom, variable=self.symptom_vars[symptom], 
                                                   command=lambda s=symptom, v=self.symptom_vars[symptom]: self.on_symptom_select(s, v))
@@ -522,6 +558,29 @@ class TCMDiagnosisSystem:
         if selected_indices:
             # 更新症状列表，但不清除之前选中的症状
             self.update_symptoms_list()
+    
+
+    
+    def _update_selected_categories(self):
+        """更新选中的症状分类"""
+        # 清空当前选中的分类
+        self.selected_categories.clear()
+        
+        symptom_config = self.symptom_data.get("症状分类", {})
+        
+        # 遍历所有主症，查找它们所属的分类
+        for symptom_code in self.current_diagnosis['main_symptoms']:
+            # 遍历所有症状查找对应的分类
+            for category, symptoms in symptom_config.items():
+                for symptom in symptoms:
+                    symptom_parts = symptom.split(' ', 1)
+                    if len(symptom_parts) > 1 and symptom_parts[0] == symptom_code:
+                        if category not in self.selected_categories:
+                            self.selected_categories.add(category)
+                        break
+                else:
+                    continue  # 未找到症状，继续下一个分类
+                break  # 已找到症状和分类，跳出循环
     
     def on_symptom_select(self, symptom, var):
         # 当选择症状时更新主症显示
@@ -553,9 +612,13 @@ class TCMDiagnosisSystem:
             # 检查是否需要从selected_categories中移除相应的分类
             self._cleanup_unused_categories()
             
-            # 清除证素信息显示
-            self.elements_text.delete(1.0, tk.END)
-            self.elements_text.insert(tk.END, "请选择症状以查看原始证素数据")
+            # 只在没有任何主症时才清空证素信息显示
+            if not self.current_diagnosis['main_symptoms']:
+                self.elements_text.delete(1.0, tk.END)
+                self.elements_text.insert(tk.END, "请选择症状以查看原始证素数据")
+            else:
+                # 如果还有其他主症，保持证素信息显示
+                pass
         
         # 更新症状显示和证素分析
         self.update_symptom_display()
@@ -837,10 +900,29 @@ class TCMDiagnosisSystem:
             # 获取诊断证素
             diagnosis_elements = self.element_analyzer.get_diagnosis_elements(analysis_result)
             print(f"诊断证素: {diagnosis_elements}")
+            
+            # 即使没有找到足够的证素信息，也要显示可用的证素
+            if not diagnosis_elements:
+                # 获取所有证素名称（按权值降序）
+                all_elements = []
+                for code, info in analysis_result['element_scores'].items():
+                    all_elements.append(info['name'])
+                if all_elements:
+                    diagnosis_elements = all_elements[0]  # 至少显示权值最高的证素
+            
             self.evidence_var.set(diagnosis_elements)
             
             # 获取证素计量提示文本
             metric_text = self.element_analyzer.get_evidence_metric_text(analysis_result)
+            
+            # 即使没有足够的证素信息，也要显示所有可用的证素
+            if metric_text == "未找到足够的证素信息进行诊断分析。" and analysis_result['element_scores']:
+                # 生成自定义的证素计量文本
+                elements_list = []
+                for code, info in analysis_result['element_scores'].items():
+                    elements_list.append(f"{info['name']} = {info['total_weight']}")
+                metric_text = "，".join(elements_list)
+            
             self.evidence_metric_text.delete(1.0, tk.END)
             self.evidence_metric_text.insert(tk.END, metric_text)
             
@@ -1134,32 +1216,95 @@ class TCMDiagnosisSystem:
             
             # 加载证素计量提示
             self.evidence_metric_text.delete(1.0, tk.END)
-            if 'evidence_metric' in record and record['evidence_metric']:
+            
+            # 检查是否存在certified_element_measurement字段
+            certified_measurements = record.get('certified_element_measurement', [])
+            if certified_measurements:
+                # 直接使用certified_element_measurement中的数据
+                metric_text = ""
+                for measurement in certified_measurements:
+                    metric_text += f"{measurement},"
+                self.evidence_metric_text.insert(tk.END, metric_text)
+            elif 'evidence_metric' in record and record['evidence_metric']:
                 self.evidence_metric_text.insert(tk.END, record['evidence_metric'])
             
             self.doctor_var.set(record.get('doctor', ''))
             
-            # 重置症状选择状态
-            self.symptom_vars = {}
-            
-            # 为已选中的症状设置选中状态
+            # 构建主症代码映射，用于快速匹配
             main_symptoms = record.get('main_symptoms', [])
-            symptom_config = self.symptom_data.get("症状分类", {})
+            main_symptom_codes = set()
+            for ms in main_symptoms:
+                # 提取主症代码（支持"代码:症状"格式）
+                if ':' in ms:
+                    code = ms.split(':', 1)[0].strip()
+                    main_symptom_codes.add(code)
+                else:
+                    # 处理可能的其他格式
+                    main_symptom_codes.add(ms)
             
-            for category, symptoms in symptom_config.items():
-                for symptom in symptoms:
-                    symptom_parts = symptom.split(' ', 1)
-                    actual_symptom = symptom_parts[1] if len(symptom_parts) > 1 else symptom
-                    if actual_symptom in main_symptoms:
-                        self.symptom_vars[symptom] = tk.BooleanVar(value=True)
-                    else:
-                        self.symptom_vars[symptom] = tk.BooleanVar(value=False)
+            # 初始化current_diagnosis['main_symptoms']为提取的四位代码列表
+            self.current_diagnosis['main_symptoms'] = list(main_symptom_codes)
             
-            # 更新症状列表显示
+            # 初始化症状选择状态
+            if not hasattr(self, 'symptom_vars') or not self.symptom_vars:
+                self.symptom_vars = {}
+            
+            # 只更新当前显示的症状状态，不遍历所有1200多个症状
+            # 直接调用update_symptoms_list，在其中处理症状状态的初始化和更新
             self.update_symptoms_list()
-            # 触发证素分析
-            self.analyze_elements()
-            self.update_status(f"已加载患者: {record.get('patient_name', '未知')}")
+            
+            # 如果有certified_element_measurement数据，直接使用其中的证素
+            if certified_measurements:
+                # 从certified_element_measurement中提取证素信息
+                established_elements = []  # 合格的证素（带[成立]标记）
+                all_elements = []  # 所有证素及其权重
+                
+                for measurement in certified_measurements:
+                    if '=' in measurement:
+                        parts = measurement.split('=')
+                        element_name = parts[0].strip()
+                        weight_part = parts[1].strip()
+                        
+                        # 检查是否带有[成立]标记
+                        has_established = False
+                        if '[' in weight_part:
+                            has_established = '成立' in weight_part
+                            # 提取纯权重值
+                            weight = int(weight_part.split('[')[0].strip())
+                        else:
+                            weight = int(weight_part)
+                        
+                        # 提取纯证素名称（去除[成立]标记）
+                        if '[' in element_name:
+                            pure_name = element_name.split('[')[0].strip()
+                        else:
+                            pure_name = element_name
+                        
+                        if has_established:
+                            established_elements.append(pure_name)
+                        all_elements.append((pure_name, weight))
+                
+                # 选择要显示的证素
+                element_names = []
+                if established_elements:
+                    # 如果有合格的证素，只显示这些
+                    element_names = established_elements
+                elif all_elements:
+                    # 如果没有合格的证素，选择权重最高的
+                    # 按权重降序排序
+                    all_elements.sort(key=lambda x: x[1], reverse=True)
+                    # 选择权重最高的证素
+                    element_names = [all_elements[0][0]]
+                
+                # 设置诊断证素
+                if element_names:
+                    self.evidence_var.set(",".join(element_names))
+                
+                self.update_status(f"已加载患者: {record.get('patient_name', '未知')}")
+            else:
+                # 没有certified_element_measurement数据，触发证素分析
+                self.analyze_elements()
+                self.update_status(f"已加载患者: {record.get('patient_name', '未知')}")
     
     def save_diagnosis(self):
         # 保存诊断记录

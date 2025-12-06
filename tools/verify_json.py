@@ -2,7 +2,7 @@ import json
 import re
 
 class TCMElementAnalyzer:
-    def __init__(self, json_file='SD_Diagram.json'):
+    def __init__(self, json_file='data/SD_Diagram.json'):
         self.json_file = json_file
         self.data = self.load_data()
         self.symptom_map = self.build_symptom_map()
@@ -24,7 +24,7 @@ class TCMElementAnalyzer:
     def build_element_definitions(self):
         """从数据中提取证素定义（编号和名称的映射）"""
         element_defs = {}
-        pattern = r'(\d+):\s*([^=\[]+)\s*=\['
+        pattern = r'(\d+)[：:]\s*([^=\[]+)\s*=\['
         
         for category in self.data:
             for symptom in category['symptoms']:
@@ -40,7 +40,7 @@ class TCMElementAnalyzer:
     def parse_syndrome_string(self, syndrome_str):
         """解析证素字符串，提取证素编号和权值"""
         # 匹配格式：28：湿=[8]40
-        pattern = r'(\d+):\s*([^=\[]+)\s*=\[(\d+)\](\d+)'
+        pattern = r'(\d+)[：:]\s*([^=\[]+)\s*=\[(\d+)\](\d+)'
         match = re.match(pattern, syndrome_str)
         if match:
             code = match.group(1)

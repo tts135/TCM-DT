@@ -1,7 +1,7 @@
 import json
 
 # Load the JSON data
-with open('SD_Diagram.json', 'r', encoding='utf-8') as f:
+with open('data/SD_Diagram.json', 'r', encoding='utf-8') as f:
     data = json.load(f)
 
 # Print statistics

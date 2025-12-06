@@ -216,7 +216,7 @@ class TCMElementAnalyzer:
         element_scores = analysis_result['element_scores']
         
         if not element_scores:
-            return "未找到足够的证素信息进行诊断分析。"
+            return "未找到证素信息"
         
         # 显示所有证素的总权值，并标记成立的证素
         elements_list = []

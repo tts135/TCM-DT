@@ -1,5 +1,11 @@
 import json
 import re
+# 导入处理括号的模块
+import sys
+import os
+# 添加当前目录到Python路径
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+from remove_brackets_from_names import remove_brackets_from_names
 
 def convert_read_to_json():
     # 分类映射 - 更完整的分类识别
@@ -28,8 +34,8 @@ def convert_read_to_json():
     # 初始化结果数据结构
     result = []
     
-    # 读取read.txt文件
-    with open('read.txt', 'r', encoding='utf-8') as f:
+    # 读取read.txt文件 - 使用正确的相对路径
+    with open('data/read.txt', 'r', encoding='utf-8') as f:
         lines = f.readlines()
     
     # 提取所有分类标题
@@ -112,17 +118,100 @@ def convert_read_to_json():
             'symptoms': category_symptoms
         })
     
-    # 写入到SD_Diagram.json文件
-    with open('SD_Diagram.json', 'w', encoding='utf-8') as f:
+    # 写入到SD_Diagram.json文件 - 使用正确的相对路径
+    with open('data/SD_Diagram.json', 'w', encoding='utf-8') as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
+    
+    # 调用处理括号的函数
+    remove_brackets_from_names('data/SD_Diagram.json')
     
     total_categories = len(result)
     total_symptoms = sum(len(cat['symptoms']) for cat in result)
     print(f"转换完成！共转换了{total_categories}个分类，{total_symptoms}个症状。")
+    print("已移除所有name字段中括号内的内容。")
     
     # 输出每个分类的症状数量
     for cat in result:
         print(f"- {cat['category_name']}: {len(cat['symptoms'])}个症状")
 
+def update_patient_data():
+    """
+    更新patient_data.json文件中的症状名称，使其与SD_Diagram.json中的症状名称保持一致
+    """
+    print("\n开始更新patient_data.json中的症状数据...")
+    
+    # 读取更新后的SD_Diagram.json文件，建立code到name的映射
+    sd_diagram_path = 'data/SD_Diagram.json'
+    with open(sd_diagram_path, 'r', encoding='utf-8') as f:
+        sd_data = json.load(f)
+
+    # 创建code到name的映射字典
+    code_name_map = {}
+    for category in sd_data:
+        for symptom in category['symptoms']:
+            code_name_map[symptom['code']] = symptom['name']
+
+    # 读取patient_data.json文件
+    patient_data_path = 'data/patient_data.json'
+    with open(patient_data_path, 'r', encoding='utf-8') as f:
+        patient_data = json.load(f)
+
+    # 统计更新情况
+    updated_patients = 0
+    updated_symptoms = 0
+    missing_codes = set()
+
+    # 处理每个患者数据
+    for patient in patient_data:
+        patient_updated = False
+        
+        # 检查并更新main_symptoms字段
+        if 'main_symptoms' in patient:
+            updated_symptoms_list = []
+            for symptom in patient['main_symptoms']:
+                # 解析症状代码和名称
+                if ':' in symptom:
+                    code, _ = symptom.split(':', 1)
+                    code = code.strip()
+                else:
+                    # 如果症状格式不正确，尝试作为完整代码处理
+                    code = symptom.strip()
+                
+                if code in code_name_map:
+                    # 使用最新的症状名称
+                    updated_symptom = f"{code}:{code_name_map[code]}"
+                    if updated_symptom != symptom:
+                        updated_symptoms_list.append(updated_symptom)
+                        updated_symptoms += 1
+                        patient_updated = True
+                    else:
+                        updated_symptoms_list.append(symptom)
+                else:
+                    # 记录缺失的代码
+                    missing_codes.add(code)
+                    updated_symptoms_list.append(symptom)  # 保留原始症状
+            
+            patient['main_symptoms'] = updated_symptoms_list
+        
+        if patient_updated:
+            updated_patients += 1
+
+    # 保存更新后的patient_data.json
+    with open(patient_data_path, 'w', encoding='utf-8') as f:
+        json.dump(patient_data, f, ensure_ascii=False, indent=2)
+
+    # 输出更新报告
+    print(f"患者数据更新完成！")
+    print(f"更新了 {updated_patients} 个患者的数据")
+    print(f"更新了 {updated_symptoms} 个症状名称")
+
+    if missing_codes:
+        print(f"\n警告：以下症状代码在SD_Diagram.json中不存在：")
+        for code in sorted(missing_codes):
+            print(f"- {code}")
+    else:
+        print(f"\n所有症状代码都在SD_Diagram.json中找到了对应的记录")
+
 if __name__ == "__main__":
     convert_read_to_json()
+    update_patient_data()
