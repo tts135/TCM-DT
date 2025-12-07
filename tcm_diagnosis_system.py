@@ -1,7 +1,25 @@
 import sys
 import os
+
+
+# 处理PyInstaller打包后的路径
+base_dir = ''
+data_dir = ''
+if hasattr(sys, '_MEIPASS'):
+    # 打包后的临时目录
+    base_dir = sys._MEIPASS
+    # 检查数据文件是否在_internal子目录下
+    if os.path.exists(os.path.join(base_dir, '_internal', 'data')):
+        data_dir = os.path.join(base_dir, '_internal', 'data')
+    else:
+        data_dir = os.path.join(base_dir, 'data')
+else:
+    # 开发环境目录
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    data_dir = os.path.join(base_dir, 'data')
+
 # Add current directory to Python path
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(base_dir)
 
 import tkinter as tk
 from tkinter import ttk, scrolledtext, messagebox
@@ -84,7 +102,7 @@ class TCMDiagnosisSystem:
         
     def generate_diagnosis_id(self):
         # 生成序列号格式的诊断编号（001, 002, 003...）
-        patient_data_file = os.path.join(os.path.dirname(__file__), 'data', 'patient_data.json')
+        patient_data_file = os.path.join(data_dir, 'patient_data.json')
         
         # 读取现有数据
         patient_data = []
@@ -350,7 +368,7 @@ class TCMDiagnosisSystem:
     
     def load_symptom_config(self):
         # 直接从SD_Diagram.json加载症状数据，不再使用symptom_config.json
-        diagram_path = os.path.join(os.path.dirname(__file__), 'data', 'SD_Diagram.json')
+        diagram_path = os.path.join(data_dir, 'SD_Diagram.json')
         try:
             with open(diagram_path, 'r', encoding='utf-8') as f:
                 diagram_data = json.load(f)
@@ -1013,7 +1031,7 @@ class TCMDiagnosisSystem:
         h_scrollbar.config(command=tree.xview)
         
         # 读取患者数据
-        patient_data_file = os.path.join(os.path.dirname(__file__), 'patient_data.json')
+        patient_data_file = os.path.join(data_dir, 'patient_data.json')
         patient_data = []
         
         if os.path.exists(patient_data_file):
@@ -1322,7 +1340,7 @@ class TCMDiagnosisSystem:
             
             # 尝试将症状名称映射为代码
             try:
-                with open(os.path.join(os.path.dirname(__file__), 'data', 'SD_Diagram.json'), 'r', encoding='utf-8') as f:
+                with open(os.path.join(data_dir, 'SD_Diagram.json'), 'r', encoding='utf-8') as f:
                     symptom_data = json.load(f)
                 
                 # 创建症状名称到代码的映射字典

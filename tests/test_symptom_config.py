@@ -3,7 +3,7 @@ import os
 
 # 模拟load_symptom_config函数的逻辑来测试
 def test_load_symptom_config():
-    diagram_path = os.path.join(os.path.dirname(__file__), 'SD_Diagram.json')
+    diagram_path = os.path.join(os.path.dirname(__file__), '../data/SD_Diagram.json')
     try:
         with open(diagram_path, 'r', encoding='utf-8') as f:
             diagram_data = json.load(f)
