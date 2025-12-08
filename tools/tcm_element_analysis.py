@@ -27,15 +27,15 @@ class TCMElementAnalyzer:
         """构建症状代码到症状信息的映射"""
         symptom_map = {}
         for category in self.data:
-            print(f"处理分类: {category.get('name', 'Unknown')}, 症状数量: {len(category.get('symptoms', []))}")
+            # print(f"处理分类: {category.get('name', 'Unknown')}, 症状数量: {len(category.get('symptoms', []))}")
             for symptom in category['symptoms']:
                 # 构建映射：症状代码 -> 症状信息
                 symptom_map[symptom['code']] = symptom
                 # 同时构建：症状名称 -> 症状信息（用于从患者数据中查找）
                 symptom_map[symptom['name']] = symptom
-                print(f"添加症状映射: {symptom['code']} -> {symptom['name']}")
+                # print(f"添加症状映射: {symptom['code']} -> {symptom['name']}")
         
-        print(f"症状映射构建完成，共 {len(symptom_map)} 个条目")
+        # print(f"症状映射构建完成，共 {len(symptom_map)} 个条目")
         return symptom_map
     
     def build_element_definitions(self):
@@ -92,7 +92,7 @@ class TCMElementAnalyzer:
         
         # 检查每个症状
         for symptom_identifier in patient_symptoms:
-            print(f"处理症状标识: {symptom_identifier}")
+            # print(f"处理症状标识: {symptom_identifier}")
             # 尝试通过代码或名称查找症状
             if symptom_identifier in self.symptom_map:
                 symptom = self.symptom_map[symptom_identifier]

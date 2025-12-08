@@ -32,7 +32,7 @@ class TCMDiagnosisSystem:
     def __init__(self, root):
         self.root = root
         self.root.title("中医（辅助）诊疗系统")
-        self.root.geometry("1500x700")  # 增加宽度以容纳患者列表
+        self.root.geometry("1500x800")  # 增加宽度以容纳患者列表
         self.root.resizable(True, True)
         
         # 设置窗口图标，避免libpng警告
@@ -45,6 +45,11 @@ class TCMDiagnosisSystem:
         # 设置中文字体支持
         self.setup_fonts()
         
+        # 预加载SD_Diagram.json数据到内存
+        self.sd_diagram_data = None
+        self.symptom_name_to_code = {}
+        self.load_sd_diagram_data()
+        
         # 当前诊断数据
         self.current_diagnosis = {
             'diagnosis_id': self.generate_diagnosis_id(),
@@ -54,10 +59,10 @@ class TCMDiagnosisSystem:
             'age': '',
             'address': '',
             'main_symptoms': [],
-            'other_symptoms': '',
             'diagnosis': '',
             'evidence': '',
             'doctor': '',
+            'certified_element_measurement': [],  # 存储证素计量数据
             # 'selected_categories': [],  # 存储已选择的症状分类 - 移到类属性中
             # 新增的基本资料字段
             'is_urate_lowering_drug': '',
@@ -176,6 +181,12 @@ class TCMDiagnosisSystem:
         btn_save = ttk.Button(toolbar, text="Save", command=self.save_diagnosis)
         btn_save.pack(side=tk.LEFT, padx=2)
         
+        btn_delete = ttk.Button(toolbar, text="Delete", command=self.delete_diagnosis)
+        btn_delete.pack(side=tk.LEFT, padx=2)
+        
+        btn_export = ttk.Button(toolbar, text="Export", command=self.export_patient_data)
+        btn_export.pack(side=tk.LEFT, padx=2)
+        
         btn_close = ttk.Button(toolbar, text="Close", command=self.close_diagnosis)
         btn_close.pack(side=tk.LEFT, padx=2)
         
@@ -194,9 +205,16 @@ class TCMDiagnosisSystem:
         self.patients_list_frame = ttk.LabelFrame(main_frame, text="患者列表", padding="5 5 5 5")
         self.patients_list_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=False, padx=5, pady=5, ipadx=5, ipady=5)
         
-        # 创建患者列表
-        self.patients_listbox = tk.Listbox(self.patients_list_frame, width=20, height=30, font=(self.font_family[0], 10))
-        self.patients_listbox.pack(fill=tk.BOTH, expand=True)
+        # 创建患者列表和滚动条
+        # 创建垂直滚动条
+        self.patients_scrollbar = ttk.Scrollbar(self.patients_list_frame, orient="vertical")
+        self.patients_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        
+        # 创建患者列表并关联滚动条
+        self.patients_listbox = tk.Listbox(self.patients_list_frame, width=20, height=30, font=(self.font_family[0], 10),
+                                         yscrollcommand=self.patients_scrollbar.set)
+        self.patients_listbox.pack(fill=tk.BOTH, expand=True, side=tk.LEFT)
+        self.patients_scrollbar.config(command=self.patients_listbox.yview)
         self.patients_listbox.bind('<<ListboxSelect>>', self.on_patient_select)
         
         # 加载患者列表
@@ -224,6 +242,15 @@ class TCMDiagnosisSystem:
         ttk.Label(center_frame, text="年龄").grid(row=0, column=6, sticky=tk.W, padx=5, pady=2)
         self.age_var = tk.StringVar()
         ttk.Entry(center_frame, textvariable=self.age_var, width=5).grid(row=0, column=7, sticky=tk.W, padx=5, pady=2)
+        
+        # 就诊时间
+        ttk.Label(center_frame, text="就诊时间").grid(row=1, column=0, sticky=tk.W, padx=5, pady=2)
+        self.diagnosis_time_var = tk.StringVar()
+        # 默认显示当前时间
+        from datetime import datetime
+        current_time = datetime.now().strftime("%Y.%m.%d.%H")
+        self.diagnosis_time_var.set(current_time)
+        ttk.Entry(center_frame, textvariable=self.diagnosis_time_var, width=15).grid(row=1, column=1, sticky=tk.W, padx=5, pady=2)
         
         # 新增的基本资料字段
         ttk.Label(center_frame, text="是否服用降尿酸药物").grid(row=3, column=0, sticky=tk.W, padx=5, pady=2)
@@ -292,17 +319,13 @@ class TCMDiagnosisSystem:
         ttk.Label(center_frame, text="症状显示").grid(row=10, column=0, sticky=tk.W, padx=5, pady=5)
         self.symptom_type_var = tk.StringVar(value="main")
         ttk.Radiobutton(center_frame, text="主症", variable=self.symptom_type_var, value="main", command=self.update_symptom_display).grid(row=10, column=1, sticky=tk.W, padx=5, pady=2)
-        ttk.Radiobutton(center_frame, text="其他症", variable=self.symptom_type_var, value="other", command=self.update_symptom_display).grid(row=10, column=2, sticky=tk.W, padx=5, pady=2)
         
         # 主症显示 - 扩大显示区域，改为可滚动文本框
         ttk.Label(center_frame, text="主症").grid(row=11, column=0, sticky=tk.NW, padx=5, pady=2)
         self.main_symptoms_text = scrolledtext.ScrolledText(center_frame, width=60, height=8, wrap=tk.WORD)
         self.main_symptoms_text.grid(row=11, column=1, columnspan=5, sticky=tk.W+tk.E+tk.N+tk.S, padx=5, pady=2)
         
-        # 其他症状显示
-        ttk.Label(center_frame, text="其他症状").grid(row=12, column=0, sticky=tk.NW, padx=5, pady=2)
-        self.other_symptoms_text = scrolledtext.ScrolledText(center_frame, width=60, height=5, wrap=tk.WORD)
-        self.other_symptoms_text.grid(row=12, column=1, columnspan=5, sticky=tk.W+tk.E+tk.N+tk.S, padx=5, pady=2)
+
         
         # 临床诊断
         ttk.Label(center_frame, text="临床诊断").grid(row=13, column=0, sticky=tk.W, padx=5, pady=2)
@@ -600,6 +623,25 @@ class TCMDiagnosisSystem:
                     continue  # 未找到症状，继续下一个分类
                 break  # 已找到症状和分类，跳出循环
     
+    def update_symptom_checkboxes(self):
+        """更新右侧UI中症状复选框的勾选状态，使其与当前主症匹配"""
+        if hasattr(self, 'symptom_vars') and self.symptom_vars:
+            main_symptom_codes = set(self.current_diagnosis.get('main_symptoms', []))
+            
+            for symptom, var in self.symptom_vars.items():
+                symptom_parts = symptom.split(' ', 1)
+                symptom_code = symptom_parts[0] if len(symptom_parts) > 1 else ''
+                
+                if symptom_code and symptom_code in main_symptom_codes:
+                    var.set(True)
+                else:
+                    # 只在症状代码不在主症列表中时才取消勾选
+                    # 这样可以避免意外取消用户手动勾选的症状
+                    if var.get() and symptom_code:
+                        var.set(False)
+        
+        print(f"已更新症状复选框状态，主症数量: {len(self.current_diagnosis.get('main_symptoms', []))}")
+    
     def on_symptom_select(self, symptom, var):
         # 当选择症状时更新主症显示
         # 从带编号的症状文本中提取实际症状名称（去掉code编号）
@@ -638,8 +680,11 @@ class TCMDiagnosisSystem:
                 # 如果还有其他主症，保持证素信息显示
                 pass
         
-        # 更新症状显示和证素分析
+        # 更新症状显示
         self.update_symptom_display()
+        
+        # 当用户修改主症时，重新计算证素
+        self.analyze_elements()
     
     def _update_selected_categories_for_symptom(self, symptom):
         """查找症状所属的分类并添加到selected_categories"""
@@ -686,6 +731,29 @@ class TCMDiagnosisSystem:
     
     # new_diagnosis方法已在前面定义，这里省略
     
+    def load_sd_diagram_data(self):
+        """预加载SD_Diagram.json数据到内存"""
+        try:
+            diagram_path = os.path.join(os.path.dirname(__file__), 'data', 'SD_Diagram.json')
+            with open(diagram_path, 'r', encoding='utf-8') as f:
+                self.sd_diagram_data = json.load(f)
+            
+            # 创建症状名称到代码和代码到症状名称的映射字典
+            for category_data in self.sd_diagram_data:
+                symptoms = category_data.get('symptoms', [])
+                for symptom_data in symptoms:
+                    symptom_name = symptom_data.get('name', '')
+                    symptom_code = symptom_data.get('code', '')
+                    if symptom_name and symptom_code:
+                        self.symptom_name_to_code[symptom_name] = symptom_code
+                        if not hasattr(self, 'symptom_code_to_name'):
+                            self.symptom_code_to_name = {}
+                        self.symptom_code_to_name[symptom_code] = symptom_name
+            
+            print(f"SD_Diagram.json数据预加载完成，共{len(self.symptom_name_to_code)}个症状名称映射和{len(self.symptom_code_to_name)}个症状代码映射")
+        except Exception as e:
+            print(f"预加载SD_Diagram.json数据出错: {str(e)}")
+    
     def update_symptom_display(self):
         # 获取整理后症状（不再合并到主症中）
         organized_symptoms = self.organized_symptoms_var.get().strip()
@@ -693,70 +761,49 @@ class TCMDiagnosisSystem:
         # 主症只显示选中的症状（基于四位编号的症状）
         # 将四位编号转换为对应的症状名称
         symptom_names = []
-        for code in self.current_diagnosis['main_symptoms']:
-            # 从SD_Diagram.json中查找对应的症状名称
-            try:
-                diagram_path = os.path.join(os.path.dirname(__file__), 'data', 'SD_Diagram.json')
-                with open(diagram_path, 'r', encoding='utf-8') as f:
-                    diagram_data = json.load(f)
-                
-                # 遍历所有分类查找症状
-                found = False
-                for category_data in diagram_data:
-                    symptoms = category_data.get('symptoms', [])
-                    for symptom_data in symptoms:
-                        if symptom_data.get('code') == code:
-                            symptom_name = symptom_data.get('name', '')
-                            if symptom_name:
-                                symptom_names.append(f"{symptom_name}:{code}")
-                                found = True
-                                break
-                    if found:
-                        break
-                
-                # 如果没有找到，则直接使用编号
-                if not found:
-                    symptom_names.append(code)
-            except Exception as e:
-                # 如果出错，直接使用编号
-                print(f"查找症状名称出错: {str(e)}")
-                symptom_names.append(code)
         
-        main_symptoms = ", ".join(symptom_names)
+        # 先检查患者记录中是否已经包含带名称的症状
+        main_symptoms = self.current_diagnosis.get('main_symptoms', [])
+        
+        for symptom in main_symptoms:
+            if isinstance(symptom, str):
+                # 如果症状已经是带名称的格式（如"1907:脉细"），直接使用
+                if ':' in symptom:
+                    symptom_names.append(symptom)
+                else:
+                    # 否则查找症状名称
+                    symptom_name = self.symptom_code_to_name.get(symptom, symptom) if hasattr(self, 'symptom_code_to_name') else symptom
+                    symptom_names.append(f"{symptom}:{symptom_name}")
+        
+        main_symptoms_text = ", ".join(symptom_names)
         
         # 更新症状显示 - 使用新的文本框
         self.main_symptoms_text.delete(1.0, tk.END)
-        self.main_symptoms_text.insert(tk.END, main_symptoms)
+        self.main_symptoms_text.insert(tk.END, main_symptoms_text)
         
-        # 如果当前选择的是其他症，则自动填充一些示例文本
-        if self.symptom_type_var.get() == "other" and not self.other_symptoms_text.get(1.0, tk.END).strip():
-            self.other_symptoms_text.insert(tk.END, "新起恶寒发热:0201，新起恶寒重:0202，新病无汗:0303，头痛:0401，喷嚏:0415，\n咳嗽:0801，项强:0407，舌淡红:1803，舌苔薄白:1831，脉浮:1901，脉紧:1913")
-        
-        # 调用analyze_elements()更新诊断证素和证素计量提示
-        self.analyze_elements()
     
     def display_related_syndromes(self, symptom_code, symptom_name):
         # 清空之前的证素信息显示
         self.elements_text.delete(1.0, tk.END)
         
         try:
-            # 从SD_Diagram.json加载数据
-            diagram_path = os.path.join(os.path.dirname(__file__), 'data', 'SD_Diagram.json')
-            with open(diagram_path, 'r', encoding='utf-8') as f:
-                diagram_data = json.load(f)
+            # 使用预加载的SD_Diagram数据
+            if not self.sd_diagram_data:
+                self.load_sd_diagram_data()
+            
+            diagram_data = self.sd_diagram_data
             
             # 在症状数据中查找指定症状的relatedSyndromes
             related_syndromes = []
             
             # 遍历所有分类
             for category_data in diagram_data:
-                category_name = category_data.get('category', '')
                 symptoms = category_data.get('symptoms', [])
                 
                 # 遍历该分类下的所有症状
                 for symptom_data in symptoms:
-                    # 匹配症状名称
-                    if symptom_data.get('name') == symptom_name:
+                    # 匹配症状名称或代码
+                    if symptom_data.get('name') == symptom_name or symptom_data.get('code') == symptom_code:
                         related_syndromes = symptom_data.get('relatedSyndromes', [])
                         break
                 
@@ -844,57 +891,7 @@ class TCMDiagnosisSystem:
                     # 目前暂时返回空，因为没有有效的代码
                     main_symptoms = []
         
-        # 获取其他症状（如果有）
-        other_symptoms_text = self.other_symptoms_text.get(1.0, tk.END).strip()
-        if other_symptoms_text:
-            print(f"其他症状文本内容: '{other_symptoms_text}'")
-            
-            # 从SD_Diagram.json加载症状数据，用于名称到代码的映射
-            try:
-                diagram_path = os.path.join(os.path.dirname(__file__), 'data', 'SD_Diagram.json')
-                with open(diagram_path, 'r', encoding='utf-8') as f:
-                    diagram_data = json.load(f)
-                
-                # 创建症状名称到代码的映射字典
-                symptom_name_to_code = {}
-                for category_data in diagram_data:
-                    symptoms = category_data.get('symptoms', [])
-                    for symptom_data in symptoms:
-                        symptom_name = symptom_data.get('name', '')
-                        symptom_code = symptom_data.get('code', '')
-                        if symptom_name and symptom_code:
-                            symptom_name_to_code[symptom_name] = symptom_code
-                
-                # 处理其他症状文本，提取症状名称并转换为代码
-                import re
-                # 查找所有四位数字编号
-                code_pattern = r'(\d{4})'
-                existing_codes = re.findall(code_pattern, other_symptoms_text)
-                
-                # 添加已有的四位数字代码
-                for code in existing_codes:
-                    if code not in main_symptoms:
-                        main_symptoms.append(code)
-                        print(f"从其他症状添加代码: {code}")
-                
-                # 查找没有代码的症状名称
-                # 移除已有的四位数字代码和冒号后的内容
-                text_without_codes = re.sub(r':\d{4}', '', other_symptoms_text)
-                text_without_codes = re.sub(r'\d{4}', '', text_without_codes)
-                
-                # 分割文本获取可能的症状名称
-                potential_symptoms = re.split(r'[，,、\s]+', text_without_codes)
-                
-                for symptom_name in potential_symptoms:
-                    symptom_name = symptom_name.strip()
-                    if symptom_name and symptom_name in symptom_name_to_code:
-                        code = symptom_name_to_code[symptom_name]
-                        if code not in main_symptoms:
-                            main_symptoms.append(code)
-                            print(f"从其他症状名称映射添加代码: {symptom_name} -> {code}")
-                
-            except Exception as e:
-                print(f"加载症状数据出错: {str(e)}")
+
         
         # 如果没有症状，则返回
         if not main_symptoms:
@@ -903,56 +900,84 @@ class TCMDiagnosisSystem:
             self.evidence_metric_text.delete(1.0, tk.END)
             return
         
-        print(f"开始分析症状: {main_symptoms}")
+        # 检查是否有缓存的分析结果
+        cache_key = ",".join(sorted(main_symptoms))
+        if hasattr(self, 'analysis_cache') and cache_key in self.analysis_cache:
+            print(f"使用缓存的证素分析结果: {main_symptoms}")
+            analysis_result = self.analysis_cache[cache_key]
+            # 直接更新UI
+            self._update_elements_display(analysis_result)
+        else:
+            print(f"开始分析症状: {main_symptoms}")
+            # 显示加载状态
+            self.evidence_var.set("正在分析证素，请稍候...")
+            self.evidence_metric_text.delete(1.0, tk.END)
+            self.evidence_metric_text.insert(tk.END, "正在分析证素...")
+            
+            # 使用后台线程进行证素分析
+            import threading
+            def analyze_in_thread():
+                try:
+                    # 使用证素分析器进行分析
+                    analysis_result = self.element_analyzer.analyze_patient_symptoms(main_symptoms)
+                    
+                    # 缓存分析结果
+                    if not hasattr(self, 'analysis_cache'):
+                        self.analysis_cache = {}
+                    self.analysis_cache[cache_key] = analysis_result
+                    
+                    # 在主线程中更新UI
+                    self.root.after(0, lambda: self._update_elements_display(analysis_result))
+                except Exception as e:
+                    error_msg = f"分析症状时出错: {str(e)}"
+                    print(error_msg)
+                    # 在主线程中显示错误
+                    self.root.after(0, lambda: self.evidence_var.set(f"分析错误: {str(e)}"))
+                    self.root.after(0, lambda: self.evidence_metric_text.delete(1.0, tk.END))
+            
+            # 启动线程
+            analysis_thread = threading.Thread(target=analyze_in_thread)
+            analysis_thread.daemon = True  # 设置为守护线程
+            analysis_thread.start()
+    
+    def _update_elements_display(self, analysis_result):
+        """在主线程中更新证素分析结果的显示"""
+        # 提取分析结果中的数据
+        element_scores = analysis_result.get('element_scores', {})
+        symptom_details = analysis_result.get('symptom_details', {})
         
-        try:
-            # 使用证素分析器进行分析
-            analysis_result = self.element_analyzer.analyze_patient_symptoms(main_symptoms)
-            
-            # 提取分析结果中的数据
-            element_scores = analysis_result.get('element_scores', {})
-            symptom_details = analysis_result.get('symptom_details', {})
-            
-            print(f"显示分析结果，证素数量: {len(element_scores)}, 症状详情数量: {len(symptom_details)}")
-            
-            # 获取诊断证素
-            diagnosis_elements = self.element_analyzer.get_diagnosis_elements(analysis_result)
-            print(f"诊断证素: {diagnosis_elements}")
-            
-            # 即使没有找到足够的证素信息，也要显示可用的证素
-            if not diagnosis_elements:
-                # 获取所有证素名称（按权值降序）
-                all_elements = []
-                for code, info in analysis_result['element_scores'].items():
-                    all_elements.append(info['name'])
-                if all_elements:
-                    diagnosis_elements = all_elements[0]  # 至少显示权值最高的证素
-            
-            self.evidence_var.set(diagnosis_elements)
-            
-            # 获取证素计量提示文本
-            metric_text = self.element_analyzer.get_evidence_metric_text(analysis_result)
-            
-            # 即使没有足够的证素信息，也要显示所有可用的证素
-            if metric_text == "未找到足够的证素信息进行诊断分析。" and analysis_result['element_scores']:
-                # 生成自定义的证素计量文本
-                elements_list = []
-                for code, info in analysis_result['element_scores'].items():
-                    elements_list.append(f"{info['name']} = {info['total_weight']}")
-                metric_text = "，".join(elements_list)
-            
-            self.evidence_metric_text.delete(1.0, tk.END)
-            self.evidence_metric_text.insert(tk.END, metric_text)
-            
-            print(f"分析完成，诊断证素: {diagnosis_elements}")
-            
-        except Exception as e:
-            # 处理可能的错误
-            print(f"证素分析出错: {str(e)}")
-            self.update_status(f"证素分析出错: {str(e)}", timeout=5000)
-            # 清空相关显示
-            self.evidence_var.set("")
-            self.evidence_metric_text.delete(1.0, tk.END)
+        print(f"显示分析结果，证素数量: {len(element_scores)}, 症状详情数量: {len(symptom_details)}")
+        
+        # 获取诊断证素
+        diagnosis_elements = self.element_analyzer.get_diagnosis_elements(analysis_result)
+        print(f"诊断证素: {diagnosis_elements}")
+        
+        # 即使没有找到足够的证素信息，也要显示可用的证素
+        if not diagnosis_elements:
+            # 获取所有证素名称（按权值降序）
+            all_elements = []
+            for code, info in analysis_result['element_scores'].items():
+                all_elements.append(info['name'])
+            if all_elements:
+                diagnosis_elements = all_elements[0]  # 至少显示权值最高的证素
+        
+        self.evidence_var.set(diagnosis_elements)
+        
+        # 获取证素计量提示文本
+        metric_text = self.element_analyzer.get_evidence_metric_text(analysis_result)
+        
+        # 即使没有足够的证素信息，也要显示所有可用的证素
+        if metric_text == "未找到足够的证素信息进行诊断分析。" and analysis_result['element_scores']:
+            # 生成自定义的证素计量文本
+            elements_list = []
+            for code, info in analysis_result['element_scores'].items():
+                elements_list.append(f"{info['name']} = {info['total_weight']}")
+            metric_text = "，".join(elements_list)
+        
+        self.evidence_metric_text.delete(1.0, tk.END)
+        self.evidence_metric_text.insert(tk.END, metric_text)
+        
+        print(f"分析完成，诊断证素: {diagnosis_elements}")
     
     def on_symptoms_configure(self, event):
         # 更新画布滚动区域
@@ -1105,7 +1130,6 @@ class TCMDiagnosisSystem:
                 'age': '',
                 'address': '',
                 'main_symptoms': [],
-                'other_symptoms': '',
                 'diagnosis': '',
                 'evidence': '',
                 'doctor': '',
@@ -1120,7 +1144,6 @@ class TCMDiagnosisSystem:
             self.age_var.set('')
             self.address_var.set('')
             self.main_symptoms_var.set('')
-            self.other_symptoms_text.delete(1.0, tk.END)
             self.diagnosis_var.set('')
             self.evidence_var.set('')
             self.doctor_var.set('')
@@ -1175,8 +1198,14 @@ class TCMDiagnosisSystem:
                     display_text = f"[{diagnosis_id}]{patient_name}"
                     self.patients_listbox.insert(tk.END, display_text)
                     self.patient_records[display_text] = record
+                
+                # 更新患者列表框架标题，显示总数
+                total_count = len(patient_data)
+                self.patients_list_frame.config(text=f"患者列表 ({total_count})")
             except Exception as e:
                 self.update_status(f"加载患者列表失败: {str(e)}")
+                # 发生错误时，显示默认标题
+                self.patients_list_frame.config(text="患者列表 (加载失败)")
     
     def on_patient_select(self, event):
         # 当用户从列表中选择患者时加载对应数据
@@ -1199,6 +1228,7 @@ class TCMDiagnosisSystem:
             self.patient_name_var.set(record.get('patient_name', ''))
             self.gender_var.set(record.get('gender', '男'))
             self.age_var.set(record.get('age', ''))
+            self.diagnosis_time_var.set(record.get('diagnosis_time', ''))  # 加载就诊时间
             
             # 加载新增的基本资料字段
             self.is_urate_lowering_drug_var.set(record.get('is_urate_lowering_drug', ''))
@@ -1225,10 +1255,6 @@ class TCMDiagnosisSystem:
             self.main_symptoms_text.delete(1.0, tk.END)
             self.main_symptoms_text.insert(tk.END, ', '.join(record.get('main_symptoms', [])))
             
-            # 更新其他症状文本框
-            self.other_symptoms_text.delete(1.0, tk.END)
-            self.other_symptoms_text.insert(tk.END, record.get('other_symptoms', ''))
-            
             self.diagnosis_var.set(record.get('diagnosis', ''))
             self.evidence_var.set(record.get('evidence', ''))
             
@@ -1243,8 +1269,15 @@ class TCMDiagnosisSystem:
                 for measurement in certified_measurements:
                     metric_text += f"{measurement},"
                 self.evidence_metric_text.insert(tk.END, metric_text)
+                
+                # 只在真正加载患者记录时显示预计算数据提示
+                print(f"加载患者 {self.current_diagnosis['patient_name']} 完成，使用预计算的证素数据")
             elif 'evidence_metric' in record and record['evidence_metric']:
                 self.evidence_metric_text.insert(tk.END, record['evidence_metric'])
+            
+            # 保存当前患者的证素数据，避免重新计算
+            self.current_diagnosis['certified_element_measurement'] = certified_measurements
+            self.current_diagnosis['evidence'] = record.get('evidence', '')
             
             self.doctor_var.set(record.get('doctor', ''))
             
@@ -1264,8 +1297,16 @@ class TCMDiagnosisSystem:
             self.current_diagnosis['main_symptoms'] = list(main_symptom_codes)
             
             # 初始化症状选择状态
-            if not hasattr(self, 'symptom_vars') or not self.symptom_vars:
+            if not hasattr(self, 'symptom_vars'):
                 self.symptom_vars = {}
+            
+            # 更新UI中已有的症状复选框状态
+            self.update_symptom_checkboxes()
+            
+            # 如果还没有加载症状列表，等待一下再更新
+            if not hasattr(self, 'current_category_symptoms') or not self.current_category_symptoms:
+                # 延迟更新，确保症状列表已经加载完成
+                self.root.after(100, self.update_symptom_checkboxes)
             
             # 只更新当前显示的症状状态，不遍历所有1200多个症状
             # 直接调用update_symptoms_list，在其中处理症状状态的初始化和更新
@@ -1326,59 +1367,19 @@ class TCMDiagnosisSystem:
     
     def save_diagnosis(self):
         # 保存诊断记录
-        # 获取主症文本框内容并转换为列表
-        main_symptoms_text = self.main_symptoms_text.get(1.0, tk.END).strip()
-        main_symptoms = [symptom.strip() for symptom in main_symptoms_text.split(',') if symptom.strip()]
+        # 直接使用current_diagnosis中的主症列表，确保与UI选择一致
+        main_symptoms = self.current_diagnosis.get('main_symptoms', [])
         
-        # 从other_symptoms中提取症状代码
-        other_symptoms_text = self.other_symptoms_text.get(1.0, tk.END).strip()
-        other_symptom_codes = []
-        if other_symptoms_text:
-            # 提取已有的四位数字代码
-            existing_codes = re.findall(r'(\d{4})', other_symptoms_text)
-            other_symptom_codes.extend(existing_codes)
-            
-            # 尝试将症状名称映射为代码
-            try:
-                with open(os.path.join(data_dir, 'SD_Diagram.json'), 'r', encoding='utf-8') as f:
-                    symptom_data = json.load(f)
-                
-                # 创建症状名称到代码的映射字典
-                symptom_name_to_code = {}
-                for category, symptoms in symptom_data.get("症状分类", {}).items():
-                    for symptom in symptoms:
-                        parts = symptom.split(' ', 1)
-                        if len(parts) == 2:
-                            code = parts[0]
-                            name = parts[1]
-                            symptom_name_to_code[name] = code
-                
-                # 移除已有代码，只保留症状名称
-                text_without_codes = re.sub(r':\d{4}', '', other_symptoms_text)
-                symptom_names = [name.strip() for name in text_without_codes.split('，') if name.strip()]
-                
-                # 将症状名称映射为代码
-                for name in symptom_names:
-                    if name in symptom_name_to_code:
-                        code = symptom_name_to_code[name]
-                        if code not in other_symptom_codes:
-                            other_symptom_codes.append(code)
-            except Exception as e:
-                print(f"映射症状名称到代码时出错: {e}")
-        
-        # 合并主症和其他症状的代码到selected_categories
+        # 直接使用主症作为selected_categories
         selected_categories = main_symptoms.copy()
-        for code in other_symptom_codes:
-            if code not in selected_categories:
-                selected_categories.append(code)
         
         # 更新当前诊断数据
         self.current_diagnosis.update({
             'patient_name': self.patient_name_var.get(),
             'gender': self.gender_var.get(),
             'age': self.age_var.get(),
+            'diagnosis_time': self.diagnosis_time_var.get(),  # 添加就诊时间保存
             'main_symptoms': main_symptoms,  # 使用从文本框获取的症状列表
-            'other_symptoms': other_symptoms_text,
             'selected_categories': selected_categories,  # 更新selected_categories
             'diagnosis': self.diagnosis_var.get(),
             'evidence': self.evidence_var.get(),
@@ -1445,6 +1446,207 @@ class TCMDiagnosisSystem:
             # 错误信息仍显示在状态栏
             self.update_status(f"保存失败: {str(e)}", timeout=5000)
     
+    def export_patient_data(self):
+        # 导出患者数据为CSV格式
+        # 创建一个对话框让用户选择导出哪个时间的数据
+        export_window = tk.Toplevel(self.root)
+        export_window.title("导出患者数据")
+        export_window.geometry("350x350")
+        export_window.resizable(False, False)
+        
+        # 居中显示
+        x = self.root.winfo_x() + (self.root.winfo_width() // 2) - 175
+        y = self.root.winfo_y() + (self.root.winfo_height() // 2) - 150
+        export_window.geometry(f"350x350+{x}+{y}")
+        
+        # 读取患者数据
+        patient_data_file = os.path.join(os.path.dirname(__file__), 'data', 'patient_data.json')
+        try:
+            with open(patient_data_file, 'r', encoding='utf-8') as f:
+                patient_data = json.load(f)
+        except Exception as e:
+            self.update_status(f"读取患者数据失败: {str(e)}")
+            export_window.destroy()
+            return
+        
+        # 提取所有唯一的诊断时间
+        all_times = set()
+        for record in patient_data:
+            diagnosis_time = record.get('diagnosis_time')
+            if diagnosis_time:
+                all_times.add(diagnosis_time)
+        
+        # 按小时分组
+        hour_groups = sorted(list(all_times))
+        
+        # 按天分组
+        day_groups = set()
+        for time in all_times:
+            if '.' in time:  # 格式为YYYY.MM.DD.HH
+                day = time.rsplit('.', 1)[0]  # 获取YYYY.MM.DD部分
+                day_groups.add(day)
+        day_groups = sorted(list(day_groups))
+        
+        # 创建选项
+        tk.Label(export_window, text="请选择导出的数据时间:", pady=10).pack()
+        
+        time_var = tk.StringVar(value="all")
+        
+        tk.Radiobutton(export_window, text="所有数据", variable=time_var, value="all").pack(anchor=tk.W, padx=20)
+        
+        if hour_groups:
+            tk.Label(export_window, text="按小时选择:", padx=20, pady=5).pack(anchor=tk.W)
+            for hour in hour_groups:
+                tk.Radiobutton(export_window, text=f"{hour}时导入的数据", variable=time_var, value=hour).pack(anchor=tk.W, padx=40)
+        
+        if day_groups:
+            tk.Label(export_window, text="按天选择:", padx=20, pady=5).pack(anchor=tk.W)
+            for day in day_groups:
+                tk.Radiobutton(export_window, text=f"{day}日导入的数据", variable=time_var, value=day).pack(anchor=tk.W, padx=40)
+        
+        def on_export():
+            selected_time = time_var.get()
+            export_window.destroy()
+            
+            try:
+                # 使用已读取的患者数据
+                if not isinstance(patient_data, list):
+                    self.update_status("患者数据格式错误")
+                    return
+                
+                # 根据选择过滤数据
+                if selected_time in hour_groups:
+                    # 使用diagnosis_time字段过滤（按小时）
+                    filtered_data = [record for record in patient_data if record.get('diagnosis_time') == selected_time]
+                elif selected_time in day_groups:
+                    # 使用diagnosis_time字段过滤（按天）
+                    filtered_data = [record for record in patient_data if record.get('diagnosis_time', '').startswith(selected_time)]
+                else:
+                    # 导出所有数据
+                    filtered_data = patient_data
+                
+                # 创建CSV文件
+                import csv
+                
+                # 让用户选择保存位置
+                from tkinter import filedialog
+                file_path = filedialog.asksaveasfilename(
+                    defaultextension=".csv",
+                    filetypes=[("CSV files", "*.csv"), ("All files", "*.*")],
+                    title="导出患者数据"
+                )
+                
+                if not file_path:
+                    self.update_status("导出已取消")
+                    return
+                
+                # 解析证素数据，获取所有证素名称
+                all_elements = set()
+                for record in filtered_data:
+                    certified_elements = record.get('certified_element_measurement', [])
+                    for element in certified_elements:
+                        # 解析证素名称，格式如"阳虚=190 [成立]"
+                        if "=" in element:
+                            element_name = element.split("=")[0]
+                            all_elements.add(element_name)
+                
+                # 转换为列表并排序
+                elements_list = sorted(list(all_elements))
+                
+                # 写入CSV文件
+                with open(file_path, 'w', newline='', encoding='utf-8-sig') as csvfile:
+                    # 表头：id + 所有证素名称
+                    fieldnames = ['id'] + elements_list
+                    writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+                    
+                    writer.writeheader()
+                    
+                    # 写入数据行
+                    for idx, record in enumerate(filtered_data, 1):
+                        # 创建数据字典，使用真实的diagnosis_id
+                        row_data = {'id': record.get('diagnosis_id', '')}
+                        
+                        # 解析当前记录的证素数据
+                        certified_elements = record.get('certified_element_measurement', [])
+                        element_values = {}
+                        
+                        for element in certified_elements:
+                            if "=" in element:
+                                parts = element.split("=")
+                                element_name = parts[0]
+                                # 提取数值部分，格式如"190 [成立]"
+                                value_part = parts[1]
+                                if " " in value_part:
+                                    value = value_part.split()[0]
+                                    element_values[element_name] = value
+                                else:
+                                    element_values[element_name] = value_part
+                        
+                        # 填充所有证素的值
+                        for element_name in elements_list:
+                            row_data[element_name] = element_values.get(element_name, "")
+                        
+                        writer.writerow(row_data)
+                
+                self.update_status(f"成功导出{len(filtered_data)}条患者数据")
+            except Exception as e:
+                self.update_status(f"导出失败: {str(e)}")
+        
+        # 导出按钮
+        tk.Button(export_window, text="导出", command=on_export, pady=5).pack(pady=20)
+    
+    def delete_diagnosis(self):
+        # 删除患者记录
+        # 检查是否有选中的患者
+        selected_index = self.patients_listbox.curselection()
+        if not selected_index:
+            self.update_status("请先选择要删除的患者")
+            return
+        
+        # 获取选中的患者记录
+        selected_text = self.patients_listbox.get(selected_index)
+        selected_record = self.patient_records.get(selected_text)
+        
+        if not selected_record:
+            self.update_status("未找到选中的患者记录")
+            return
+        
+        # 弹出确认对话框
+        diagnosis_id = selected_record.get('diagnosis_id')
+        patient_name = selected_record.get('patient_name', '未知')
+        if messagebox.askyesno("确认删除", f"确定要删除患者 [{diagnosis_id}]{patient_name} 的诊断记录吗？"):
+            # 读取现有患者数据
+            patient_data_file = os.path.join(os.path.dirname(__file__), 'data', 'patient_data.json')
+            patient_data = []
+            if os.path.exists(patient_data_file):
+                try:
+                    with open(patient_data_file, 'r', encoding='utf-8') as f:
+                        patient_data = json.load(f)
+                    if not isinstance(patient_data, list):
+                        patient_data = []
+                except (json.JSONDecodeError, IOError):
+                    patient_data = []
+            
+            # 删除对应的患者记录
+            new_patient_data = [record for record in patient_data if record.get('diagnosis_id') != diagnosis_id]
+            
+            # 保存更新后的数据
+            try:
+                with open(patient_data_file, 'w', encoding='utf-8') as f:
+                    json.dump(new_patient_data, f, ensure_ascii=False, indent=2)
+                
+                # 关闭当前诊断
+                self.new_diagnosis()
+                
+                # 重新加载患者列表
+                self.load_patients_list()
+                
+                # 更新状态栏提示
+                self.update_status(f"删除患者 [{diagnosis_id}]{patient_name} 成功")
+                
+            except Exception as e:
+                self.update_status(f"删除失败: {str(e)}", timeout=5000)
+    
     def new_diagnosis(self):
         # 新建诊断
         # 不再显示确认对话框，直接创建新诊断
@@ -1455,13 +1657,12 @@ class TCMDiagnosisSystem:
             
         self.current_diagnosis = {
             'diagnosis_id': new_id,
-            'diagnosis_time': datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            'diagnosis_time': datetime.datetime.now().strftime("%Y.%m.%d.%H"),
             'patient_name': '',
             'gender': '男',
             'age': '',
             'address': '',
             'main_symptoms': [],
-            'other_symptoms': '',
             'diagnosis': '',
             'evidence': '',
             'evidence_metric': '',  # 添加证素计量提示字段
@@ -1490,6 +1691,7 @@ class TCMDiagnosisSystem:
         self.patient_name_var.set('')
         self.gender_var.set('男')
         self.age_var.set('')
+        self.diagnosis_time_var.set(self.current_diagnosis['diagnosis_time'])
         
         # 重置新增的基本资料字段
         self.is_urate_lowering_drug_var.set('')
@@ -1511,7 +1713,6 @@ class TCMDiagnosisSystem:
         self.organized_symptoms_var.set('')
         
         self.main_symptoms_text.delete(1.0, tk.END)  # 清空主症文本框
-        self.other_symptoms_text.delete(1.0, tk.END)
         self.diagnosis_var.set('')
         self.evidence_var.set('')
         self.evidence_metric_text.delete(1.0, tk.END)  # 清空证素计量提示文本框
@@ -1621,10 +1822,6 @@ class TCMDiagnosisSystem:
         current_symptoms = []
         if self.current_diagnosis['main_symptoms']:
             current_symptoms.extend(self.current_diagnosis['main_symptoms'])
-        
-        if self.current_diagnosis['other_symptoms']:
-            other_symptoms = self.current_diagnosis['other_symptoms'].split(',')
-            current_symptoms.extend([s.strip() for s in other_symptoms if s.strip()])
         
         # 如果没有症状，显示模拟数据（使用症状代码）
         if not current_symptoms:

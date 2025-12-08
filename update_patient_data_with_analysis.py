@@ -51,9 +51,7 @@ def main():
         
         patient['main_symptoms'] = main_symptoms
         
-        # 2. 清空other_symptoms字段
-        patient['other_symptoms'] = " "
-        
+
         # 3. 分析症状，计算证素的总权值
         if selected_codes:
             result = analyzer.analyze_patient_symptoms(selected_codes)

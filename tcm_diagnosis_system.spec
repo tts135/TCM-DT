@@ -5,7 +5,7 @@ a = Analysis(
     ['tcm_diagnosis_system.py'],
     pathex=[],
     binaries=[],
-    datas=[('data/*', 'data'), ('tools/*', 'tools'), ('tests/*', 'tests')],
+    datas=[('data/*', 'data'), ('tools/*', 'tools'), ('tests/*', 'tests'), ('使用说明.md', '.'), ('README.md', '.')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -33,7 +33,8 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
 )
-coll = COLLECT(
+# First, build the internal directory structure with all dependencies
+internal_coll = COLLECT(
     exe,
     a.binaries,
     a.datas,
@@ -42,3 +43,18 @@ coll = COLLECT(
     upx_exclude=[],
     name='tcm_diagnosis_system',
 )
+
+# Copy documentation files to the root directory
+documentation_files = [
+    ('使用说明.md', 'dist/tcm_diagnosis_system/'),
+    ('README.md', 'dist/tcm_diagnosis_system/')
+]
+
+# Execute the copy commands
+import shutil
+import os
+
+for src, dst in documentation_files:
+    if not os.path.exists(dst):
+        os.makedirs(dst)
+    shutil.copy(src, dst)
